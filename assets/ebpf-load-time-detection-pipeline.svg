@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-labelledby="title desc">
+  <title id="title">Load-time eBPF rootkit detection pipeline at BPF_PROG_LOAD</title>
+  <desc id="desc">Detection timeline showing why BPF_PROG_LOAD is the last trustworthy point: before verifier rewrites helper IDs and before the program attaches, sensors pair security_bpf_prog LSM identity metadata with check_helper_call raw helper IDs into a correlated alert bitmap.</desc>
+  <defs>
+    <linearGradient id="ebg3" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#09172b"/><stop offset="1" stop-color="#132d3b"/></linearGradient>
+    <marker id="earr3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#62d8da"/></marker>
+    <marker id="earr3G" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#64e3a7"/></marker>
+  </defs>
+  <rect width="1200" height="560" rx="18" fill="url(#ebg3)"/>
+  <g font-family="Arial,sans-serif">
+    <text x="48" y="54" fill="#f4f8fb" font-size="26" font-weight="bold">Catching eBPF Rootkits Before They Can Hide: Load-Time Telemetry</text>
+    <text x="48" y="84" fill="#a7bdcc" font-size="15">BPF_PROG_LOAD is the last moment the kernel sees inert bytecode before any hook can attach</text>
+
+    <!-- Trust Zone vs Post-Attach Zone -->
+    <rect x="44" y="114" width="760" height="390" rx="14" fill="#102b38" stroke="#64e3a7" stroke-width="2"/>
+    <rect x="64" y="130" width="290" height="28" rx="14" fill="#123d30" stroke="#64e3a7"/>
+    <text x="209" y="149" text-anchor="middle" fill="#a9f5d0" font-size="12" font-weight="bold">HIGH-TRUST WINDOW (BPF_PROG_LOAD)</text>
+
+    <rect x="832" y="114" width="324" height="390" rx="14" fill="#2a1d27" stroke="#f08080" stroke-width="2"/>
+    <rect x="852" y="130" width="234" height="28" rx="14" fill="#3e1f2a" stroke="#f08080"/>
+    <text x="969" y="149" text-anchor="middle" fill="#ffb3b3" font-size="12" font-weight="bold">POST-ATTACH (UNTRUSTED)</text>
+
+    <!-- Stage 1 -->
+    <rect x="68" y="182" width="176" height="106" rx="12" fill="#173049" stroke="#62d8da"/>
+    <text x="156" y="212" text-anchor="middle" fill="#f4f8fb" font-size="15" font-weight="bold">1. Syscall Entry</text>
+    <text x="156" y="236" text-anchor="middle" fill="#c6d6e5" font-size="12" font-family="monospace">bpf(BPF_PROG_LOAD)</text>
+    <text x="156" y="260" text-anchor="middle" fill="#8ce3df" font-size="12">Inert bytecode</text>
+    <text x="156" y="277" text-anchor="middle" fill="#8ce3df" font-size="12">Not attached yet</text>
+
+    <path d="M246 218L282 204" stroke="#62d8da" stroke-width="2.5" marker-end="url(#earr3)"/>
+    <path d="M246 254L282 324" stroke="#62d8da" stroke-width="2.5" marker-end="url(#earr3)"/>
+
+    <!-- Branch A: LSM -->
+    <rect x="286" y="172" width="232" height="94" rx="12" fill="#173049" stroke="#62d8da"/>
+    <text x="402" y="200" text-anchor="middle" fill="#a9f5f3" font-size="14" font-weight="bold">LSM: security_bpf_prog</text>
+    <text x="402" y="222" text-anchor="middle" fill="#c6d6e5" font-size="12">Reads prog-&gt;type, attach_type</text>
+    <text x="402" y="242" text-anchor="middle" fill="#c6d6e5" font-size="12">Captures ID, aux-&gt;name &amp; tag</text>
+
+    <!-- Branch B: check_helper_call -->
+    <rect x="286" y="286" width="232" height="94" rx="12" fill="#173049" stroke="#e5b869"/>
+    <text x="402" y="314" text-anchor="middle" fill="#ffe1a8" font-size="14" font-weight="bold">kprobe: check_helper_call</text>
+    <text x="402" y="336" text-anchor="middle" fill="#c6d6e5" font-size="12">Reads raw helper ID (insn-&gt;imm)</text>
+    <text x="402" y="356" text-anchor="middle" fill="#c6d6e5" font-size="12">Before verifier rewrites address</text>
+
+    <path d="M520 219L556 260" stroke="#64e3a7" stroke-width="2.5" marker-end="url(#earr3G)"/>
+    <path d="M520 333L556 292" stroke="#64e3a7" stroke-width="2.5" marker-end="url(#earr3G)"/>
+
+    <!-- Merge: Immutable Fingerprint -->
+    <rect x="560" y="218" width="220" height="122" rx="12" fill="#123d34" stroke="#64e3a7" stroke-width="2"/>
+    <text x="670" y="248" text-anchor="middle" fill="#a9f5d0" font-size="15" font-weight="bold">Immutable Event</text>
+    <text x="670" y="272" text-anchor="middle" fill="#dffae9" font-size="12">type + name + tag + PID</text>
+    <text x="670" y="294" text-anchor="middle" fill="#dffae9" font-size="12">3×u64 helper bitmap</text>
+    <text x="670" y="318" text-anchor="middle" fill="#ffe1a8" font-size="12">Correlate within 1 hour</text>
+
+    <!-- High-signal helpers box -->
+    <rect x="68" y="400" width="712" height="84" rx="10" fill="#0d2334" stroke="#2c536d"/>
+    <text x="90" y="427" fill="#ffe1a8" font-size="13" font-weight="bold">Rare High-Signal Helper Trio (2+ from an interactive shell or /tmp = strong alert)</text>
+    <text x="90" y="452" fill="#e6faff" font-size="13" font-family="monospace">bpf_probe_write_user()  ·  bpf_override_return()  ·  bpf_send_signal()</text>
+    <text x="90" y="472" fill="#9fb6ca" font-size="12">Observed across VoidLink, LinkPro and Atomic Arch analyses; rare in normal observability agents.</text>
+
+    <!-- Post-Attach column -->
+    <path d="M782 279H850" stroke="#f08080" stroke-width="2.5" stroke-dasharray="6 5"/>
+    <rect x="856" y="182" width="276" height="82" rx="10" fill="#3a1e2a" stroke="#f08080"/>
+    <text x="994" y="210" text-anchor="middle" fill="#ffd0d0" font-size="14" font-weight="bold">Can Rewrite Views</text>
+    <text x="994" y="232" text-anchor="middle" fill="#e0bfc7" font-size="12">Hides FDs, sockets &amp; PIDs</text>
+    <text x="994" y="250" text-anchor="middle" fill="#e0bfc7" font-size="12">Truncates GET_NEXT_ID walks</text>
+
+    <rect x="856" y="282" width="276" height="82" rx="10" fill="#3a1e2a" stroke="#f08080"/>
+    <text x="994" y="310" text-anchor="middle" fill="#ffd0d0" font-size="14" font-weight="bold">Can Blind or Kill Probes</text>
+    <text x="994" y="332" text-anchor="middle" fill="#e0bfc7" font-size="12">Detaches or signals defenders</text>
+    <text x="994" y="350" text-anchor="middle" fill="#e0bfc7" font-size="12">Late scans see tampered state</text>
+
+    <rect x="856" y="384" width="276" height="100" rx="10" fill="#172b43" stroke="#62d8da"/>
+    <text x="994" y="414" text-anchor="middle" fill="#a9f5f3" font-size="14" font-weight="bold">Defense Takeaway</text>
+    <text x="994" y="438" text-anchor="middle" fill="#c6d6e5" font-size="12">Stream load-time proof off-host</text>
+    <text x="994" y="458" text-anchor="middle" fill="#c6d6e5" font-size="12">to immutable SIEM / audit logs</text>
+
+    <text x="48" y="538" fill="#89a2b8" font-size="12">Based on public defensive kernel analysis (Datadog Security Labs, July 2026) · Original schematic by Nawaz Sharif</text>
+  </g>
+</svg>

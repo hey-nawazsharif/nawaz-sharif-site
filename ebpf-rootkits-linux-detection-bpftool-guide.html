@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>eBPF Rootkits on Linux: Why ps, ss and ls Can Lie — And How Defenders Catch Them | Nawaz Sharif</title>
+<meta name="description" content="Defensive Linux kernel security guide explaining how eBPF rootkits blind ps, ls and ss via Netlink tampering and -ENOENT truncation, why BPF_PROG_LOAD is the last high-trust moment, and safe bpftool detection checks.">
+<meta name="author" content="Nawaz Sharif">
+<link rel="canonical" href="https://nawazsharif.in/ebpf-rootkits-linux-detection-bpftool-guide">
+<meta property="og:type" content="article"><meta property="og:title" content="eBPF Rootkits on Linux: Why ps, ss and ls Can Lie — And How Defenders Catch Them">
+<meta property="og:description" content="Defensive Linux kernel security guide explaining how eBPF rootkits blind ps, ls and ss via Netlink tampering and -ENOENT truncation, why BPF_PROG_LOAD is the last high-trust moment, and safe bpftool detection checks."><meta property="og:url" content="https://nawazsharif.in/ebpf-rootkits-linux-detection-bpftool-guide">
+<meta property="article:published_time" content="2026-12-26">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="/style.css">
+<style>
+.ebpf-guide{padding-bottom:70px}.ebpf-guide .eg-kicker{font-size:12px;font-weight:750;letter-spacing:.13em;text-transform:uppercase;color:var(--acc)}
+.ebpf-guide .eg-lead{font-size:1.14rem;line-height:1.87;color:var(--soft)}
+.ebpf-guide .eg-summary{border:1px solid var(--line);background:var(--panel);padding:19px 23px;margin:25px 0 30px}
+.ebpf-guide .eg-summary strong{color:var(--head)}
+.ebpf-guide .ebpf-diagram{margin:29px 0 37px}
+.ebpf-guide .ebpf-diagram>a{display:block;border:1px solid var(--line);border-radius:11px;background:#09172b;overflow:hidden}
+.ebpf-guide .ebpf-diagram img{display:block;width:100%;height:auto}
+.ebpf-guide .ebpf-diagram figcaption{color:var(--mute);font-size:13px;line-height:1.65;margin:9px 0 0}
+.ebpf-guide .eg-toc{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:23px 0;padding:16px 0}
+.ebpf-guide .eg-toc ul{columns:2;column-gap:25px;padding-left:21px;margin:10px 0 0}
+.ebpf-guide .eg-toc li{break-inside:avoid;font-size:14px;margin:7px 0}
+.ebpf-guide .eg-scroll{overflow-x:auto;margin:18px 0 28px}
+.ebpf-guide table{width:100%;min-width:690px;border-collapse:collapse;font-size:14px}
+.ebpf-guide td,.ebpf-guide th{border:1px solid var(--line);padding:12px 14px;vertical-align:top;text-align:left;line-height:1.55}
+.ebpf-guide th{background:var(--panel);color:var(--head)}
+.ebpf-guide h2,.ebpf-guide h3{scroll-margin-top:83px}
+.ebpf-guide .eg-caution{background:var(--panel);border-left:3px solid var(--acc);padding:16px 20px;margin:20px 0}
+.ebpf-guide .eg-formula{background:var(--codebg);padding:15px 18px;margin:18px 0;overflow-x:auto;border:1px solid var(--line);font:14px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace}
+.ebpf-guide :not(pre)>code{background:var(--codebg);padding:2px 5px;border-radius:3px}
+.ebpf-guide pre.eg-code{background:var(--codebg);border:1px solid var(--line);padding:16px 18px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
+.ebpf-guide .eg-sources,.ebpf-guide .eg-related{border-top:1px solid var(--line);margin-top:36px;padding-top:18px}
+.ebpf-guide .eg-sources li{margin:8px 0;overflow-wrap:anywhere}
+.ebpf-guide details{border-bottom:1px solid var(--line);padding:14px 0}
+.ebpf-guide summary{cursor:pointer;font-weight:680}
+.ebpf-guide .eg-tag{display:inline-block;border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:4px 11px;font-size:12px;margin:0 5px 9px 0}
+@media(max-width:650px){.ebpf-guide .eg-toc ul{columns:1}.ebpf-guide .eg-summary,.ebpf-guide .eg-caution{padding:15px}.ebpf-guide .eg-formula,.ebpf-guide pre.eg-code{font-size:12px}.ebpf-guide table{font-size:13px}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"eBPF Rootkits on Linux: Why ps, ss and ls Can Lie — And How Defenders Catch Them","description":"Defensive Linux kernel security guide explaining how eBPF rootkits blind ps, ls and ss via Netlink tampering and -ENOENT truncation, why BPF_PROG_LOAD is the last high-trust moment, and safe bpftool detection checks.","datePublished":"2026-12-26","dateModified":"2026-12-26","author":{"@type":"Person","name":"Nawaz Sharif","url":"https://nawazsharif.in/about"},"mainEntityOfPage":"https://nawazsharif.in/ebpf-rootkits-linux-detection-bpftool-guide","publisher":{"@type":"Person","name":"Nawaz Sharif"},"inLanguage":"en"}</script>
+<script defer src="/consent.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header><div class="wrap"><a class="brand" href="/">NAWAZ SHARIF<span class="brand-dot">.</span></a><nav aria-label="Main navigation"><a href="/about">About</a><a href="/articles">Technical articles</a><a href="/#services">Areas of focus</a><a href="/contact">Contact</a></nav></div></header>
+<main class="doc ebpf-guide" id="main">
+<p class="meta">December 26, 2026 &middot; Linux Security / Kernel / Detection Engineering &middot; By Nawaz Sharif</p>
+<p class="eg-kicker">Beyond firewalls &amp; SSH keys · Defensive kernel guide</p>
+<h1>eBPF Rootkits on Linux: Why <code>ps</code>, <code>ss</code> and <code>ls</code> Can Lie — And How Defenders Catch Them</h1>
+<p class="eg-lead">Most Linux security guides stop at firewalls, SSH keys, and checking <code>ps aux</code> or <code>ss -tn</code> when something feels wrong. Yet modern cloud-native Linux systems rely heavily on <strong>eBPF</strong> (extended Berkeley Packet Filter) for observability and security — and attackers now abuse the exact same kernel hooks to edit what those tools report back. This purely defensive guide explains how those hiding tricks actually work, why traditional post-compromise scans miss them, and how engineers catch and prevent eBPF abuse on production Linux hosts.</p>
+<div class="eg-summary"><strong>The short answer:</strong> Traditional Linux utilities do not inspect raw hardware directly — they ask the kernel via system calls. A privileged eBPF rootkit (requiring <code>CAP_BPF</code>, <code>CAP_SYS_ADMIN</code>, or root) attaches to tracing/syscall return paths and alters the reply buffers before <code>ps</code>, <code>ls</code>, <code>ss</code>, or even <code>bpftool prog list</code> parse them. Because post-attach state can be manipulated, defenders treat <strong><code>BPF_PROG_LOAD</code> load-time fingerprinting</strong>, off-host logs, cross-view checks, and strict <code>sysctl</code> restrictions as the real boundary.</div>
+<span class="eg-tag">4 original kernel diagrams</span><span class="eg-tag">Defensive only (zero exploit code)</span><span class="eg-tag">Netlink byte maths</span><span class="eg-tag">BPF_PROG_LOAD detection</span><span class="eg-tag">Safe bpftool audit</span>
+<nav class="eg-toc" aria-label="Guide contents"><strong>Contents</strong><ul>
+<li><a href="#why-ebpf">Why attackers moved from LKMs to eBPF</a></li><li><a href="#trust-boundary">Where user-space tools get blinded</a></li>
+<li><a href="#helpers">Three rare helpers seen in the wild</a></li><li><a href="#netlink">Byte-level trick: hiding sockets from ss</a></li>
+<li><a href="#truncate">Hiding from bpftool prog list (-ENOENT)</a></li><li><a href="#load-time">Why BPF_PROG_LOAD is the last trust point</a></li>
+<li><a href="#check-helper">How sensors read helper IDs before rewrite</a></li><li><a href="#artifacts">Host artifacts eBPF rootkits leave behind</a></li>
+<li><a href="#hardening">Four-layer Linux defense-in-depth</a></li><li><a href="#safe-checks">Safe read-only defender commands</a></li>
+<li><a href="#containers">Kubernetes &amp; container implications</a></li><li><a href="#limitations">Honest limits &amp; false positives</a></li>
+<li><a href="#myths">Common Linux rootkit misconceptions</a></li><li><a href="#faq">Frequently asked questions</a></li>
+</ul></nav>
+
+<div class="eg-caution"><strong>Defensive scope notice:</strong> This article is strictly educational and defensive. It contains no rootkit source code, exploit payloads, or instructions for hiding malware. All mechanisms described come from public defensive security research and official Linux kernel documentation.</div>
+
+<h2 id="why-ebpf">1. Why attackers moved from kernel modules to eBPF</h2>
+<p>Historically, hiding a process or network port on Linux required loading a custom Loadable Kernel Module (<code>LKM</code>). That came with major friction for attackers: modules often had to match exact kernel versions and symbols, and a single bug could trigger a kernel panic that immediately revealed the intrusion.</p>
+<p><strong>eBPF changes the reliability equation.</strong> Legitimate platforms — Cilium, Falco, Tetragon, Pixie, and Datadog — rely on eBPF because bytecode is verified by the Linux kernel before running and stays portable across newer kernels via CO-RE (Compile Once – Run Everywhere). Unsurprisingly, malware families such as VoidLink, LinkPro, Atomic Arch, and Scales have adopted eBPF for the exact same portability and low crash risk.</p>
+<div class="eg-scroll"><table><thead><tr><th>Property</th><th>Legacy LKM Rootkit</th><th>eBPF Rootkit</th></tr></thead><tbody>
+<tr><td><strong>Kernel stability</strong></td><td>One bad pointer can panic the host</td><td>Passes kernel verifier first (fewer crashes)</td></tr>
+<tr><td><strong>Portability across kernels</strong></td><td>Often compiled per kernel version</td><td>More resilient across modern Linux builds</td></tr>
+<tr><td><strong><code>lsmod</code> visibility</strong></td><td>Shows up unless actively unlinked</td><td>Never appears in <code>lsmod</code> at all</td></tr>
+<tr><td><strong>Privilege needed</strong></td><td>Root / <code>CAP_SYS_MODULE</code></td><td>Root / <code>CAP_BPF</code> (+ tracing caps, e.g. <code>CAP_PERFMON</code> / <code>CAP_SYS_ADMIN</code>)</td></tr>
+<tr><td><strong>Best defender window</strong></td><td>Module-load auditing &amp; module signing</td><td>Load-time <code>BPF_PROG_LOAD</code> fingerprinting + cross-view checks</td></tr>
+</tbody></table></div>
+
+<h2 id="trust-boundary">2. Why <code>ps</code>, <code>ls</code> and <code>ss</code> can lie without crashing</h2>
+<p>Every everyday Linux diagnostic tool is a user-space program asking the kernel for a snapshot:</p>
+<ul>
+<li><code>ps</code> and <code>ls</code> enumerate <code>/proc</code> and directories via the <code>getdents64</code> family of syscalls.</li>
+<li><code>ss -tn</code> opens a raw Netlink socket (<code>AF_NETLINK</code>, <code>NETLINK_INET_DIAG</code>) and parses kernel-returned <code>inet_diag_msg</code> records.</li>
+<li><code>bpftool prog list</code> repeatedly invokes <code>bpf(BPF_PROG_GET_NEXT_ID)</code> to walk loaded BPF program IDs one by one.</li>
+</ul>
+<figure class="ebpf-diagram"><a href="/assets/ebpf-rootkit-blinded-userspace.svg" target="_blank" rel="noopener noreferrer" aria-label="Open full-size diagram: Layered Linux diagram separating user-space tools ps, ls, ss and bpftool prog list from kernel return-path hooks that filter records before user space parses them"><img src="/assets/ebpf-rootkit-blinded-userspace.svg" alt="Layered Linux diagram separating user-space tools ps, ls, ss and bpftool prog list from kernel return-path hooks that filter records before user space parses them" width="1200" height="560" loading="lazy" decoding="async"></a><figcaption>Original conceptual view of the syscall return-path tamper zone. No user-space tool is modified on disk — checksums like <code>dpkg -V</code> remain completely clean. <a href="/assets/ebpf-rootkit-blinded-userspace.svg" target="_blank" rel="noopener noreferrer">Open full-size diagram</a>.</figcaption></figure>
+<p>Notice the subtle trap: the attacker does <strong>not</strong> need to replace the <code>/bin/ps</code> or <code>/bin/ss</code> binaries on disk. File integrity checks on user-space binaries pass cleanly because the alteration happens purely inside the in-memory reply returned by the kernel.</p>
+
+<h2 id="helpers">3. Three rare eBPF helpers repeatedly seen in rootkit research</h2>
+<p>Public analysis from Datadog Security Labs (July 2026) highlights a crucial defensive pattern: legitimate observability agents mostly read telemetry and store counters, whereas stealth eBPF loaders repeatedly reach for a tiny set of high-impact helper functions attached to kprobes or tracepoints:</p>
+<div class="eg-scroll"><table><thead><tr><th>eBPF Helper</th><th>What It Can Do</th><th>Observed Abuse Pattern (Public Research)</th><th>Signal Quality</th></tr></thead><tbody>
+<tr><td><code>bpf_probe_write_user()</code></td><td>Writes bytes into a user-space buffer</td><td>Modifies <code>getdents64</code> or Netlink reply buffers in place (VoidLink)</td><td>High — rare outside specialized debug/tracing</td></tr>
+<tr><td><code>bpf_override_return()</code></td><td>Replaces a hooked kernel function's return value</td><td>Forces <code>-ENOENT</code> or altered syscall outcomes (LinkPro)</td><td>High — kernel error-injection restricted</td></tr>
+<tr><td><code>bpf_send_signal()</code></td><td>Delivers a signal to the current process/thread</td><td>Kills or disrupts processes inspecting the host (Atomic Arch)</td><td>Medium–High — suspicious when paired above</td></tr>
+</tbody></table></div>
+<p>Individually, a specialized engineering tool might occasionally invoke one helper. When <strong>two or more</strong> appear together — especially loaded from an interactive shell or a binary sitting in a world-writable path like <code>/tmp</code> or <code>/dev/shm</code> — Datadog notes that a 1-hour correlation window yields a very high-confidence indicator.</p>
+
+<h2 id="netlink">4. Byte-level mechanics: hiding a TCP port from <code>ss -tn</code></h2>
+<p>Why doesn't <code>ss</code> detect that a socket vanished and throw a parser error? The trick documented in VoidLink is surprisingly clean:</p>
+<ol>
+<li><code>ss -tn</code> calls <code>socket(AF_NETLINK, SOCK_RAW, NETLINK_INET_DIAG)</code>, sends a wildcard <code>SOCK_DIAG_BY_FAMILY</code> dump request with <code>sendmsg()</code>, and receives packed messages (<code>A</code>, <code>B</code>, <code>C</code>, …, <code>NLMSG_DONE</code>) via <code>recvmsg()</code>.</li>
+<li>A paired kretprobe fires right after the kernel fills the buffer — before <code>ss</code> reads it.</li>
+<li>Instead of erasing bytes (which would leave holes), <code>bpf_probe_write_user()</code> adds the aligned length of hidden record <code>B</code> onto the preceding record <code>A</code>'s <code>nlmsg_len</code> field.</li>
+<li>When <code>ss</code> advances its cursor using <code>NLMSG_NEXT</code>, it leaps directly from <code>A</code> over <code>B</code> to <code>C</code>.</li>
+</ol>
+<div class="eg-formula">Illustrative record sizes (56 B each):
+Before:  A(offset 0, len=56)  →  B(offset 56, len=56)  →  C(offset 112, len=56)
+After:   A(offset 0, len=112) ──────────────────────────► C(offset 112, len=56)
+Check:   NLMSG_OK verifies nlmsg_len ≤ remaining_bytes (112 ≤ remaining) → TRUE!</div>
+<figure class="ebpf-diagram"><a href="/assets/ebpf-netlink-nlmsg-tampering.svg" target="_blank" rel="noopener noreferrer" aria-label="Open full-size diagram: Before and after diagram of a Netlink recvmsg buffer showing how inflating Message A nlmsg_len from 56 to 112 bytes causes NLMSG_NEXT to skip hidden socket Message B while NLMSG_OK remains true"><img src="/assets/ebpf-netlink-nlmsg-tampering.svg" alt="Before and after diagram of a Netlink recvmsg buffer showing how inflating Message A nlmsg_len from 56 to 112 bytes causes NLMSG_NEXT to skip hidden socket Message B while NLMSG_OK remains true" width="1200" height="560" loading="lazy" decoding="async"></a><figcaption>Original byte-layout illustration using 56-byte example records to clarify the <code>NLMSG_NEXT</code> skip described in Datadog Security Labs research. Actual <code>inet_diag_msg</code> sizes vary with optional attributes. <a href="/assets/ebpf-netlink-nlmsg-tampering.svg" target="_blank" rel="noopener noreferrer">Open full-size diagram</a>.</figcaption></figure>
+<p><strong>Defensive implication:</strong> Relying solely on local <code>ss</code> or <code>netstat</code> on a suspected compromised host is unsafe. Always corroborate active connections against <strong>off-host network telemetry</strong> (VPC flow logs, upstream firewall logs, switch/SPAN captures, or IDS sensors outside the guest kernel).</p>
+
+<h2 id="truncate">5. Hiding from <code>bpftool prog list</code> via <code>-ENOENT</code> truncation</h2>
+<p>Even administrators who know enough to inspect eBPF with <code>bpftool prog list</code> face a subtle blind spot documented in LinkPro analyses. The listing command walks loaded programs by calling <code>BPF_PROG_GET_NEXT_ID</code> repeatedly until the kernel returns <code>-ENOENT</code> (“no more entries”).</p>
+<p>If a rootkit intercepts that walk and returns <code>-ENOENT</code> early via <code>bpf_override_return()</code>, <strong>the enumerator stops immediately</strong> — silently hiding not just the malicious program, but every higher-numbered program ID behind it. Yet that shortcut creates a classic <strong>cross-view detection signal</strong>: querying a specific ID directly with <code>bpftool prog show id &lt;N&gt;</code> uses <code>BPF_PROG_GET_FD_BY_ID</code>, a different command path that an incomplete hook may leave untouched.</p>
+
+<h2 id="load-time">6. Why <code>BPF_PROG_LOAD</code> is the last trustworthy moment</h2>
+<p>In kernel security, timing decides who controls the truth. Once a malicious eBPF program attaches to a hook, it can tamper with subsequent inventories, filter its own file descriptors, or interfere with user-space collectors.</p>
+<p>At <strong><code>BPF_PROG_LOAD</code></strong> time, none of that has happened yet: the program is still inert bytecode undergoing kernel verifier checks, with no attach point and no execution context. Capturing its identity and full helper capability set at that exact instant — and streaming the event <em>off-host</em> — gives defenders ground truth that the program cannot retroactively rewrite.</p>
+<figure class="ebpf-diagram"><a href="/assets/ebpf-load-time-detection-pipeline.svg" target="_blank" rel="noopener noreferrer" aria-label="Open full-size diagram: Load-time eBPF rootkit detection pipeline contrasting the high-trust BPF_PROG_LOAD window (security_bpf_prog LSM plus check_helper_call raw helper bitmap) against the untrusted post-attach zone"><img src="/assets/ebpf-load-time-detection-pipeline.svg" alt="Load-time eBPF rootkit detection pipeline contrasting the high-trust BPF_PROG_LOAD window (security_bpf_prog LSM plus check_helper_call raw helper bitmap) against the untrusted post-attach zone" width="1200" height="560" loading="lazy" decoding="async"></a><figcaption>Original conceptual schematic of load-time helper fingerprinting versus late post-attach scanning. Adapted from public defensive design documented by Datadog Security Labs (July 2026). <a href="/assets/ebpf-load-time-detection-pipeline.svg" target="_blank" rel="noopener noreferrer">Open full-size diagram</a>.</figcaption></figure>
+
+<h2 id="check-helper">7. How advanced sensors read raw helper IDs before rewrite</h2>
+<p>There is a neat Linux kernel internals detail behind load-time detection. Inside a BPF instruction (<code>struct bpf_insn</code>), a call to a helper stores the numeric helper ID in the 32-bit <code>imm</code> field. During verification, the kernel later rewrites that offset relative to <code>__bpf_call_base</code> into a real callable function address.</p>
+<p>Defensive sensors therefore pair two kernel checkpoints during a single <code>BPF_PROG_LOAD</code> syscall:</p>
+<ul>
+<li><strong>LSM hook <code>security_bpf_prog</code>:</strong> Captures program identity (<code>type</code>, <code>expected_attach_type</code>, <code>aux-&gt;id</code>, <code>aux-&gt;name</code>, and <code>tag</code>).</li>
+<li><strong>kprobe on <code>check_helper_call</code>:</strong> Fires before <code>do_misc_fixups</code>, while <code>insn-&gt;imm</code> still holds the raw helper ID — recording every reachable helper into a compact <code>3 × u64</code> bitmap (~192 helpers) on the per-PID syscall cache.</li>
+</ul>
+<p>On syscall exit, both pieces combine into one immutable event sent to an off-host SIEM. Because it relies on kernel load-time metadata rather than program names or process strings, renaming the binary or program does not evade the fingerprint.</p>
+
+<h2 id="artifacts">8. Host artifacts eBPF malware can still leave behind</h2>
+<p>Even without a pre-installed load-time sensor, public incident analyses (Sandfly Security, Zscaler, Elastic Security, and Datadog) document concrete breadcrumbs defenders should cross-check:</p>
+<ul>
+<li><strong>Unusual eBPF file descriptors:</strong> Sandfly's Scales analysis highlighted processes holding unexpected eBPF file descriptors inside <code>/proc/&lt;PID&gt;/fd</code> (when a PID itself appears hidden or anomalous across views).</li>
+<li><strong>Pinned objects in <code>bpffs</code>:</strong> Unexpected pinned maps, links, or programs under <code>/sys/fs/bpf</code> that do not belong to known networking/security agents (Cilium, Calico, systemd, Falco, Tetragon).</li>
+<li><strong>Debug leftovers in <code>trace_pipe</code>:</strong> Sloppy implants sometimes leave debug calls such as <code>bpf_printk()</code> emitting text into <code>/sys/kernel/debug/tracing/trace_pipe</code> — useful as a bonus lead, though never reliable as a primary control.</li>
+<li><strong>Persistence mechanisms:</strong> eBPF programs vanish on reboot unless reloaded, so always hunt for unauthorized <code>systemd</code> units, timers, cron jobs, container entrypoints, or recently dropped binaries.</li>
+</ul>
+
+<h2 id="hardening">9. Four-layer Linux defense-in-depth blueprint</h2>
+<p>Blocking every eBPF feature is impossible on modern cloud-native servers that rely on eBPF networking and observability. Instead, treat eBPF like kernel modules — strictly scope who can load it, verify what loads, and corroborate views off-host.</p>
+<figure class="ebpf-diagram"><a href="/assets/ebpf-defender-hardening-layers.svg" target="_blank" rel="noopener noreferrer" aria-label="Open full-size diagram: Four horizontal defense layers for Linux engineers covering Prevent (unprivileged_bpf_disabled and CAP_BPF scoping), Detect (BPF_PROG_LOAD helper bitmaps), Verify (cross-view bpftool checks and network taps), and Hunt (bpffs, /proc/PID/fd and systemd persistence)"><img src="/assets/ebpf-defender-hardening-layers.svg" alt="Four horizontal defense layers for Linux engineers covering Prevent (unprivileged_bpf_disabled and CAP_BPF scoping), Detect (BPF_PROG_LOAD helper bitmaps), Verify (cross-view bpftool checks and network taps), and Hunt (bpffs, /proc/PID/fd and systemd persistence)" width="1200" height="560" loading="lazy" decoding="async"></a><figcaption>Practical four-layer blueprint for hardening Ubuntu, RHEL, and Kubernetes Linux nodes against unauthorized eBPF programs. Always validate <code>sysctl</code> changes in staging first. <a href="/assets/ebpf-defender-hardening-layers.svg" target="_blank" rel="noopener noreferrer">Open full-size diagram</a>.</figcaption></figure>
+<ol>
+<li><strong>Layer 1 — Prevent unprivileged loading &amp; shrink blast radius:</strong> Set <code>kernel.unprivileged_bpf_disabled = 1</code> (aligned with DISA STIG / RHEL guidance so non-privileged users cannot invoke <code>bpf()</code>). Note: once set to <code>1</code>, it generally cannot be flipped back to <code>0</code> without rebooting; value <code>2</code> permanently locks unprivileged BPF until reboot on kernels supporting it. Restrict <code>bpftool</code> binary execution and <code>/sys/fs/bpf</code> permissions, and keep container workloads free of <code>CAP_BPF</code>, <code>CAP_SYS_ADMIN</code>, and <code>CAP_PERFMON</code> unless explicitly required.</li>
+<li><strong>Layer 2 — Detect at load time (off-host):</strong> Monitor <code>bpf()</code> syscalls (especially <code>BPF_PROG_LOAD</code>) using your EDR/workload-protection agent (e.g., auditd, Tetragon, Falco, Datadog Workload Protection) and forward logs off-host immediately.</li>
+<li><strong>Layer 3 — Cross-view verification:</strong> Never trust a single host utility during incident response. Correlate <code>ss</code> with upstream firewall/flow logs, and compare sequential BPF listing against direct ID lookups when investigating anomalies.</li>
+<li><strong>Layer 4 — Hunt persistence &amp; signed baselines:</strong> Inventory legitimate eBPF programs per host role after a clean boot, monitor changes to <code>/sys/fs/bpf</code>, and explore signed BPF loaders (supported via <code>bpftool --sign</code> on modern toolchains) where policy requires strict provenance.</li>
+</ol>
+
+<h2 id="safe-checks">10. Safe, read-only Linux checks you can run today</h2>
+<p>The commands below are <strong>non-destructive, read-only inspection checks</strong> intended for Linux hosts you own or administer:</p>
+<pre class="eg-code"># 1. Confirm unprivileged bpf() is disabled (expected: 1 or 2)
+sysctl kernel.unprivileged_bpf_disabled
+
+# 2. Check loaded eBPF programs with pinned paths and links
+sudo bpftool prog show --bpffs
+sudo bpftool link show
+sudo bpftool net show
+
+# 3. Inspect bpffs for unexpected pinned artifacts
+sudo ls -laR /sys/fs/bpf
+
+# 4. Cross-check a known range of program IDs directly (spotting truncation gaps)
+for id in $(seq 1 80); do
+  sudo bpftool prog show id "$id" 2&gt;/dev/null | head -n 1
+done</pre>
+<p><em>Operational tip:</em> Save a baseline snapshot of <code>sudo bpftool prog show --bpffs</code> and <code>bpftool net show</code> right after provisioning a clean server image. Diffing against that clean baseline makes unexpected <code>kprobe</code>, <code>tracepoint</code>, <code>tc</code>, or <code>xdp</code> attachments jump off the screen.</p>
+
+<h2 id="containers">11. What this means for Docker and Kubernetes nodes</h2>
+<p>On Kubernetes, eBPF runs inside the shared host Linux kernel — not inside a single container's isolated namespace. That creates a critical rule: <strong>never grant <code>privileged: true</code>, <code>CAP_BPF</code>, or <code>CAP_SYS_ADMIN</code> to ordinary application pods.</strong></p>
+<ul>
+<li>Keep eBPF-powered CNI and security agents (Cilium, Tetragon, Falco) in dedicated, RBAC-locked system namespaces with pinned container images and signed digests.</li>
+<li>Enforce Kubernetes Pod Security Standards (<code>restricted</code> or tightly reviewed <code>baseline</code>) so compromised web apps cannot invoke <code>BPF_PROG_LOAD</code>.</li>
+<li>Correlate Kubernetes API audit logs (pod creation with extra capabilities) alongside host-level <code>BPF_PROG_LOAD</code> alerts.</li>
+</ul>
+
+<h2 id="limitations">12. Honest engineering limits and false positives</h2>
+<ul>
+<li><strong>False positives happen:</strong> Legitimate profilers, kernel tracing utilities, and EDR sensors use eBPF legitimately — allowlist known signed agents by executable path, image digest, and expected attach types rather than disabling rules globally.</li>
+<li><strong>Direct <code>id</code> probing is only a cross-check:</strong> Scanning IDs <code>1..80</code> is an illustration; high-uptime Kubernetes nodes can reach much higher BPF program IDs. On a fully compromised kernel where root controls <code>BPF_PROG_GET_FD_BY_ID</code> too, boot from clean trusted media or inspect a memory dump / off-host hypervisor view.</li>
+<li><strong>Preventive sysctls do not stop compromised root:</strong> <code>kernel.unprivileged_bpf_disabled=1</code> blocks unprivileged local exploits, not an attacker who already holds root or <code>CAP_BPF</code>. That is why off-host load-time logging matters.</li>
+</ul>
+
+<h2 id="myths">13. Common myths about Linux eBPF security</h2>
+<ul>
+<li><strong>“The eBPF verifier stops malicious programs.”</strong> False — the verifier enforces <em>memory safety and termination</em> so programs do not crash the kernel; it cannot tell whether hiding a socket is “good” or “malicious.”</li>
+<li><strong>“<code>lsmod</code> shows every kernel-level rootkit.”</strong> False — eBPF programs are not Loadable Kernel Modules and never appear in <code>lsmod</code>.</li>
+<li><strong>“Clean <code>sha256sum</code> on <code>/bin/ps</code> and <code>/bin/ss</code> proves no rootkit.”</strong> False — return-path hooks alter syscall replies in memory while leaving binaries untouched on disk.</li>
+<li><strong>“All eBPF programs are dangerous.”</strong> False — modern Linux relies on eBPF for faster networking, DDoS filtering, and deep security visibility. The real risk is <em>unmonitored, unauthorized</em> eBPF loading.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<details><summary>Can an ordinary non-root Linux user load an eBPF rootkit?</summary><p>Not when <code>kernel.unprivileged_bpf_disabled=1</code> (or <code>2</code>) is set and no vulnerable kernel privilege-escalation bug exists. Attackers generally need root, <code>CAP_BPF</code>, or <code>CAP_SYS_ADMIN</code> — often achieved via a separate privilege escalation first.</p></details>
+<details><summary>Does an eBPF rootkit survive a Linux reboot?</summary><p>By itself, no — loaded eBPF programs live in kernel memory. To persist across reboots, malware must install a loader via <code>systemd</code>, cron, init scripts, or a modified container/service startup path.</p></details>
+<details><summary>Should I disable eBPF completely on production Ubuntu/RHEL servers?</summary><p>Usually no — especially if you use Cilium, systemd eBPF helpers, Falco, Tetragon, or cloud monitoring agents. Disable <em>unprivileged</em> BPF, restrict capabilities, baseline legitimate programs, and monitor <code>BPF_PROG_LOAD</code> off-host.</p></details>
+<details><summary>If <code>bpftool</code> itself can be tricked, why run it?</summary><p>It is valuable during routine baseline audits and cross-checks (for example comparing sequential walks against direct ID lookups), especially on healthy or lightly tampered hosts. For confirmed high-stakes root compromises, always corroborate with off-host network logs or external forensics.</p></details>
+<details><summary>Where can I learn more about hardening the rest of the Linux host?</summary><p>Pair kernel-level eBPF controls with standard baseline hardening: SSH key discipline, minimal open ports, least-privilege IAM, immutable remote logging, and CIS-aligned host checks.</p></details>
+
+<section class="eg-sources" aria-label="Primary documentation and security research">
+<h2>Primary documentation and technical references</h2>
+<p>Purely educational and defensive guide compiled from official Linux kernel documentation and public security research (checked 26 December 2026). All four diagrams are original conceptual illustrations.</p>
+<ol>
+<li><a href="https://docs.kernel.org/admin-guide/sysctl/kernel.html" target="_blank" rel="noopener noreferrer">Linux Kernel Documentation — /proc/sys/kernel (unprivileged_bpf_disabled &amp; bpf_stats_enabled)</a></li>
+<li><a href="https://github.com/torvalds/linux/blob/master/tools/bpf/bpftool/Documentation/bpftool-prog.rst" target="_blank" rel="noopener noreferrer">Linux Kernel Source — bpftool-prog documentation (--bpffs, --sign)</a></li>
+<li><a href="https://securitylabs.datadoghq.com/articles/detection-primitives-for-ebpf-rootkits/" target="_blank" rel="noopener noreferrer">Datadog Security Labs — Detection primitives for eBPF rootkits (VoidLink, LinkPro, Atomic Arch; July 2026)</a></li>
+<li><a href="https://sandflysecurity.com/blog/linux-scales-ebpf-rootkit-detection-and-analysis" target="_blank" rel="noopener noreferrer">Sandfly Security — Linux Scales eBPF Rootkit Detection and Analysis (June 2026)</a></li>
+<li><a href="https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/linux/persistence_bpf_program_or_map_load" target="_blank" rel="noopener noreferrer">Elastic Security — BPF Program or Map Load via bpftool investigation guidance</a></li>
+<li><a href="https://www.wiz.io/academy/container-security/ebpf-in-kubernetes" target="_blank" rel="noopener noreferrer">Wiz — Using eBPF in Kubernetes: A Security Overview (August 2026)</a></li>
+<li><a href="https://www.bleepingcomputer.com/news/security/ebpf-rootkits-why-underground-actors-are-taking-notice/" target="_blank" rel="noopener noreferrer">BleepingComputer — eBPF Rootkits: Why Underground Actors Are Taking Notice (November 2026)</a></li>
+<li><a href="https://access.redhat.com/security/cve/cve-2025-21851" target="_blank" rel="noopener noreferrer">Red Hat Customer Portal — kernel.unprivileged_bpf_disabled mitigation context (CVE-2025-21851)</a></li>
+</ol>
+</section>
+<section class="eg-related" aria-label="Read more"><h2>Continue the Linux &amp; cybersecurity series</h2><p><a href="/Linux-server-hardening-cis">Linux hardening and CIS benchmarks</a> · <a href="/linux-server-hardening">Linux server hardening</a> · <a href="/machine-learning-cybersecurity-anomaly-detection-python">Anomaly detection with Python</a> · <a href="/stateful-ai-agents-blackboard-memory-explained">Stateful AI agents &amp; blackboard memory</a> · <a href="/articles">All technical articles</a></p></section>
+<aside class="article-rights" aria-label="Article credits and reuse"><p class="rights-heading">Attribution &amp; reuse</p><p class="rights-credit">Written by <strong>Nawaz Sharif</strong> &middot; Published <time datetime="2026-12-26">26 December 2026</time></p><p>Original article and four technical SVG diagrams &copy; 2026 Nawaz Sharif. You may share the page URL and quote short passages with attribution where permitted. For full republication, translations or commercial reuse, <a href="/contact">request permission</a>. Third-party trademarks and referenced materials remain the property of their owners.</p><p class="rights-source">Original source: <a href="https://nawazsharif.in/ebpf-rootkits-linux-detection-bpftool-guide">https://nawazsharif.in/ebpf-rootkits-linux-detection-bpftool-guide</a></p></aside>
+</main>
+<footer><div class="wrap"><div class="footer-inner"><a class="brand" href="/">NAWAZ SHARIF<span class="brand-dot">.</span></a><nav class="footer-links" aria-label="Footer navigation"><a href="/about">About</a><a href="/articles">Articles</a><a href="/faq">FAQ</a><a href="/contact">Contact</a><a href="/privacy-policy">Privacy</a><a href="/terms">Terms</a></nav></div><div class="footer-bottom"><span>© 2026 Nawaz Sharif. All rights reserved.</span><span>Independent notes on technology and IT systems.</span></div></div></footer>
+</body></html>

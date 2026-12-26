@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-labelledby="title desc">
+  <title id="title">Four-layer Linux defense-in-depth blueprint against eBPF abuse</title>
+  <desc id="desc">Four horizontal defense layers for Linux engineers: Layer 1 prevents unprivileged BPF loading and scopes CAP_BPF; Layer 2 captures load-time fingerprints; Layer 3 performs cross-view checks comparing GET_NEXT_ID against GET_FD_BY_ID; Layer 4 audits bpffs, /proc/PID/fd and systemd persistence.</desc>
+  <defs>
+    <linearGradient id="ebg4" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#09172b"/><stop offset="1" stop-color="#132d3b"/></linearGradient>
+  </defs>
+  <rect width="1200" height="560" rx="18" fill="url(#ebg4)"/>
+  <g font-family="Arial,sans-serif">
+    <text x="48" y="54" fill="#f4f8fb" font-size="26" font-weight="bold">Linux eBPF Defense-in-Depth: 4 Practical Layers</text>
+    <text x="48" y="84" fill="#a7bdcc" font-size="15">Pair preventive kernel controls with cross-view verification and off-host audit evidence</text>
+
+    <!-- Layer 1 -->
+    <rect x="48" y="116" width="1104" height="84" rx="12" fill="#132b42" stroke="#62d8da" stroke-width="2"/>
+    <rect x="68" y="136" width="150" height="44" rx="9" fill="#145666"/>
+    <text x="143" y="163" text-anchor="middle" fill="#e6faff" font-size="15" font-weight="bold">LAYER 1 · PREVENT</text>
+    <text x="242" y="151" fill="#f4f8fb" font-size="17" font-weight="bold">Restrict Who Can Call bpf()</text>
+    <text x="242" y="177" fill="#c6d6e5" font-size="13" font-family="monospace">kernel.unprivileged_bpf_disabled=1  ·  drop CAP_BPF / CAP_SYS_ADMIN in containers  ·  restrict bpftool</text>
+
+    <!-- Layer 2 -->
+    <rect x="48" y="216" width="1104" height="84" rx="12" fill="#132b42" stroke="#64e3a7" stroke-width="2"/>
+    <rect x="68" y="236" width="150" height="44" rx="9" fill="#175743"/>
+    <text x="143" y="263" text-anchor="middle" fill="#dffae9" font-size="15" font-weight="bold">LAYER 2 · DETECT</text>
+    <text x="242" y="251" fill="#f4f8fb" font-size="17" font-weight="bold">Alert at BPF_PROG_LOAD (Off-Host)</text>
+    <text x="242" y="277" fill="#c6d6e5" font-size="13" font-family="monospace">Track helper bitmaps (probe_write_user / override_return / send_signal)  ·  forward logs off-host</text>
+
+    <!-- Layer 3 -->
+    <rect x="48" y="316" width="1104" height="84" rx="12" fill="#132b42" stroke="#e5b869" stroke-width="2"/>
+    <rect x="68" y="336" width="150" height="44" rx="9" fill="#6b4f1b"/>
+    <text x="143" y="363" text-anchor="middle" fill="#ffe1a8" font-size="15" font-weight="bold">LAYER 3 · VERIFY</text>
+    <text x="242" y="351" fill="#f4f8fb" font-size="17" font-weight="bold">Cross-View Integrity Checks (Spot Truncation)</text>
+    <text x="242" y="377" fill="#c6d6e5" font-size="13" font-family="monospace">Compare bpftool prog list (GET_NEXT_ID) vs bpftool prog show id N (GET_FD_BY_ID)  ·  network taps</text>
+
+    <!-- Layer 4 -->
+    <rect x="48" y="416" width="1104" height="84" rx="12" fill="#132b42" stroke="#7aa8ff" stroke-width="2"/>
+    <rect x="68" y="436" width="150" height="44" rx="9" fill="#234278"/>
+    <text x="143" y="463" text-anchor="middle" fill="#dbe7ff" font-size="15" font-weight="bold">LAYER 4 · HUNT</text>
+    <text x="242" y="451" fill="#f4f8fb" font-size="17" font-weight="bold">Persistence &amp; Artifact Audit</text>
+    <text x="242" y="477" fill="#c6d6e5" font-size="13" font-family="monospace">Inspect /sys/fs/bpf (bpffs)  ·  /proc/PID/fd bpf-prog FDs  ·  systemd units/cron  ·  trace_pipe leftovers</text>
+
+    <text x="48" y="538" fill="#89a2b8" font-size="12">Educational Linux hardening reference · test controls in staging before production · nawazsharif.in</text>
+  </g>
+</svg>

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-labelledby="title desc">
+  <title id="title">Byte-level Netlink message length inflation used to hide TCP sockets from ss</title>
+  <desc id="desc">Comparison of a Netlink recvmsg buffer before and after bpf_probe_write_user tampering: normally NLMSG_NEXT steps from record A (56 bytes) to hidden record B (56 bytes) to record C; after inflating A's nlmsg_len to 112 bytes, the cursor jumps straight from A to C without failing NLMSG_OK.</desc>
+  <defs>
+    <linearGradient id="ebg2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#09172b"/><stop offset="1" stop-color="#132d3b"/></linearGradient>
+    <marker id="earr2C" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#62d8da"/></marker>
+    <marker id="earr2R" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#f08080"/></marker>
+  </defs>
+  <rect width="1200" height="560" rx="18" fill="url(#ebg2)"/>
+  <g font-family="Arial,sans-serif">
+    <text x="48" y="54" fill="#f4f8fb" font-size="26" font-weight="bold">Inside the Socket-Hiding Trick: Netlink Length Inflation</text>
+    <text x="48" y="84" fill="#a7bdcc" font-size="15">How VoidLink-style bpf_probe_write_user() hides one record from ss -tn without breaking buffer bounds</text>
+
+    <!-- BEFORE panel -->
+    <rect x="44" y="116" width="1112" height="172" rx="14" fill="#13243b" stroke="#50c4cb" stroke-width="2"/>
+    <text x="72" y="148" fill="#a9f5f3" font-size="14" font-weight="bold">NORMAL recvmsg() BUFFER (BEFORE TAMPERING)</text>
+
+    <rect x="72" y="176" width="300" height="70" rx="10" fill="#183f52" stroke="#62d8da" stroke-width="2"/>
+    <text x="222" y="204" text-anchor="middle" fill="#f4f8fb" font-size="16" font-weight="bold">Message A (normal socket)</text>
+    <text x="222" y="228" text-anchor="middle" fill="#a9f5f3" font-size="13" font-family="monospace">offset 0 · nlmsg_len = 56 B</text>
+
+    <rect x="386" y="176" width="300" height="70" rx="10" fill="#2f2414" stroke="#e5b869" stroke-width="2"/>
+    <text x="536" y="204" text-anchor="middle" fill="#ffe1a8" font-size="16" font-weight="bold">Message B (target port)</text>
+    <text x="536" y="228" text-anchor="middle" fill="#f5d496" font-size="13" font-family="monospace">offset 56 · nlmsg_len = 56 B</text>
+
+    <rect x="700" y="176" width="290" height="70" rx="10" fill="#183f52" stroke="#62d8da" stroke-width="2"/>
+    <text x="845" y="204" text-anchor="middle" fill="#f4f8fb" font-size="16" font-weight="bold">Message C (next socket)</text>
+    <text x="845" y="228" text-anchor="middle" fill="#a9f5f3" font-size="13" font-family="monospace">offset 112 · nlmsg_len = 56 B</text>
+
+    <rect x="1004" y="176" width="126" height="70" rx="10" fill="#1c2f47" stroke="#4a6585"/>
+    <text x="1067" y="206" text-anchor="middle" fill="#c6d6e5" font-size="14" font-weight="bold">NLMSG</text>
+    <text x="1067" y="226" text-anchor="middle" fill="#c6d6e5" font-size="14" font-weight="bold">_DONE</text>
+
+    <path d="M222 252 Q 379 278 532 252" fill="none" stroke="#62d8da" stroke-width="2.5" marker-end="url(#earr2C)"/>
+    <path d="M536 252 Q 690 278 841 252" fill="none" stroke="#62d8da" stroke-width="2.5" marker-end="url(#earr2C)"/>
+    <text x="379" y="276" text-anchor="middle" fill="#8ce3df" font-size="11">NLMSG_NEXT (+56)</text>
+    <text x="690" y="276" text-anchor="middle" fill="#8ce3df" font-size="11">NLMSG_NEXT (+56)</text>
+
+    <!-- AFTER panel -->
+    <rect x="44" y="308" width="1112" height="202" rx="14" fill="#1a1f33" stroke="#f08080" stroke-width="2"/>
+    <text x="72" y="336" fill="#ffb3b3" font-size="14" font-weight="bold">AFTER kretprobe CALLS bpf_probe_write_user() ON A.nlmsg_len</text>
+
+    <path d="M222 388 Q 536 346 842 388" fill="none" stroke="#f08080" stroke-width="3" marker-end="url(#earr2R)"/>
+    <rect x="405" y="352" width="262" height="24" rx="12" fill="#3a1e2a" stroke="#f08080"/>
+    <text x="536" y="368" text-anchor="middle" fill="#ffd0d0" font-size="12" font-weight="bold">Cursor jumps 0 → 112 (skips B!)</text>
+
+    <rect x="72" y="392" width="300" height="70" rx="10" fill="#3a1e2a" stroke="#f08080" stroke-width="2.5"/>
+    <text x="222" y="420" text-anchor="middle" fill="#ffd0d0" font-size="16" font-weight="bold">Message A (inflated len)</text>
+    <text x="222" y="444" text-anchor="middle" fill="#ffb3b3" font-size="13" font-family="monospace">offset 0 · nlmsg_len = 112 B</text>
+
+    <rect x="386" y="392" width="300" height="70" rx="10" fill="#1d222e" stroke="#6d5660" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="536" y="420" text-anchor="middle" fill="#8c8f9e" font-size="16" font-weight="bold">Message B (swallowed)</text>
+    <text x="536" y="444" text-anchor="middle" fill="#7c8090" font-size="12">Still in buffer · silently skipped</text>
+
+    <rect x="700" y="392" width="290" height="70" rx="10" fill="#183f52" stroke="#62d8da" stroke-width="2"/>
+    <text x="845" y="420" text-anchor="middle" fill="#f4f8fb" font-size="16" font-weight="bold">Message C (next socket)</text>
+    <text x="845" y="444" text-anchor="middle" fill="#a9f5f3" font-size="13" font-family="monospace">offset 112 · NLMSG_OK == true</text>
+
+    <rect x="1004" y="392" width="126" height="70" rx="10" fill="#1c2f47" stroke="#4a6585"/>
+    <text x="1067" y="422" text-anchor="middle" fill="#c6d6e5" font-size="14" font-weight="bold">NLMSG</text>
+    <text x="1067" y="442" text-anchor="middle" fill="#c6d6e5" font-size="14" font-weight="bold">_DONE</text>
+
+    <text x="72" y="492" fill="#d8b9bf" font-size="13"><tspan fill="#ffe1a8" font-weight="bold">Why ss never complains:</tspan> NLMSG_OK only checks nlmsg_len ≤ remaining buffer bytes (112 ≤ remaining). Byte arithmetic is conceptual (illustrative 56 B record sizes).</text>
+
+    <text x="48" y="538" fill="#89a2b8" font-size="12">Mechanism documented by Datadog Security Labs ("Detection primitives for eBPF rootkits", July 2026) · nawazsharif.in</text>
+  </g>
+</svg>

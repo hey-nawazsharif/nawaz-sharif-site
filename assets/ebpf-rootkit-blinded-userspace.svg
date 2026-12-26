@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-labelledby="title desc">
+  <title id="title">How eBPF hooks can blind Linux user-space monitoring tools</title>
+  <desc id="desc">Layered diagram separating user space tools (ps, ls, ss, bpftool list) from Linux kernel subsystems (getdents64, NETLINK_INET_DIAG, BPF_PROG_GET_NEXT_ID), illustrating how a privileged eBPF hook on the return path can filter records before user-space utilities receive them.</desc>
+  <defs>
+    <linearGradient id="ebg1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#09172b"/><stop offset="1" stop-color="#132d3b"/></linearGradient>
+    <marker id="earrC" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#62d8da"/></marker>
+    <marker id="earrR" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#f08080"/></marker>
+  </defs>
+  <rect width="1200" height="560" rx="18" fill="url(#ebg1)"/>
+  <g font-family="Arial,sans-serif">
+    <text x="48" y="54" fill="#f4f8fb" font-size="26" font-weight="bold">Why ps, ls and ss Can Lie After an eBPF Compromise</text>
+    <text x="48" y="84" fill="#a7bdcc" font-size="15">User-space tools trust kernel syscall replies — privileged hooks sit directly on the return path</text>
+
+    <!-- User Space Band -->
+    <rect x="44" y="114" width="1112" height="122" rx="14" fill="#142840" stroke="#376783" stroke-width="2"/>
+    <text x="68" y="142" fill="#8ce3df" font-size="13" font-weight="bold">USER SPACE (WHAT ADMINISTRATORS &amp; CLI TOOLS SEE)</text>
+    <rect x="70" y="158" width="230" height="60" rx="10" fill="#1b3554" stroke="#62d8da"/>
+    <text x="185" y="185" text-anchor="middle" fill="#f4f8fb" font-size="16" font-weight="bold">ps / ls</text>
+    <text x="185" y="205" text-anchor="middle" fill="#c6d6e5" font-size="12">Process &amp; file listings</text>
+
+    <rect x="342" y="158" width="230" height="60" rx="10" fill="#1b3554" stroke="#62d8da"/>
+    <text x="457" y="185" text-anchor="middle" fill="#f4f8fb" font-size="16" font-weight="bold">ss -tn</text>
+    <text x="457" y="205" text-anchor="middle" fill="#c6d6e5" font-size="12">Active TCP sockets</text>
+
+    <rect x="614" y="158" width="248" height="60" rx="10" fill="#1b3554" stroke="#62d8da"/>
+    <text x="738" y="185" text-anchor="middle" fill="#f4f8fb" font-size="16" font-weight="bold">bpftool prog list</text>
+    <text x="738" y="205" text-anchor="middle" fill="#c6d6e5" font-size="12">Walks loaded BPF IDs</text>
+
+    <rect x="904" y="158" width="226" height="60" rx="10" fill="#1b3554" stroke="#e5b869"/>
+    <text x="1017" y="185" text-anchor="middle" fill="#ffe1a8" font-size="16" font-weight="bold">Blind Spot</text>
+    <text x="1017" y="205" text-anchor="middle" fill="#d8ccb4" font-size="12">Zero crash · clean exit code</text>
+
+    <!-- Trust Boundary -->
+    <line x1="44" y1="264" x2="1156" y2="264" stroke="#e5b869" stroke-width="2" stroke-dasharray="8 6"/>
+    <rect x="442" y="249" width="316" height="28" rx="14" fill="#2f2414" stroke="#e5b869"/>
+    <text x="600" y="268" text-anchor="middle" fill="#ffe1a8" font-size="12" font-weight="bold">SYSCALL RETURN PATH (TAMPER ZONE)</text>
+
+    <!-- Return arrows filtered by hooks -->
+    <path d="M185 332V222" stroke="#f08080" stroke-width="2.5" marker-end="url(#earrR)"/>
+    <path d="M457 332V222" stroke="#f08080" stroke-width="2.5" marker-end="url(#earrR)"/>
+    <path d="M738 332V222" stroke="#f08080" stroke-width="2.5" marker-end="url(#earrR)"/>
+
+    <!-- Kernel Space Band -->
+    <rect x="44" y="294" width="1112" height="214" rx="14" fill="#112236" stroke="#5b3b4a" stroke-width="2"/>
+    <text x="68" y="322" fill="#ffb3b3" font-size="13" font-weight="bold">LINUX KERNEL SPACE (REQUIRES CAP_BPF / CAP_SYS_ADMIN / ROOT TO LOAD)</text>
+
+    <rect x="70" y="338" width="230" height="84" rx="10" fill="#2c1d28" stroke="#f08080"/>
+    <text x="185" y="366" text-anchor="middle" fill="#ffd0d0" font-size="15" font-weight="bold">getdents64 Hook</text>
+    <text x="185" y="388" text-anchor="middle" fill="#e0bfc7" font-size="12">Skips target PIDs or files</text>
+    <text x="185" y="407" text-anchor="middle" fill="#e0bfc7" font-size="12">via bpf_probe_write_user()</text>
+
+    <rect x="342" y="338" width="230" height="84" rx="10" fill="#2c1d28" stroke="#f08080"/>
+    <text x="457" y="366" text-anchor="middle" fill="#ffd0d0" font-size="15" font-weight="bold">NETLINK_INET_DIAG</text>
+    <text x="457" y="388" text-anchor="middle" fill="#e0bfc7" font-size="12">Inflates prior nlmsg_len</text>
+    <text x="457" y="407" text-anchor="middle" fill="#e0bfc7" font-size="12">so parser jumps over port</text>
+
+    <rect x="614" y="338" width="248" height="84" rx="10" fill="#2c1d28" stroke="#f08080"/>
+    <text x="738" y="366" text-anchor="middle" fill="#ffd0d0" font-size="15" font-weight="bold">BPF_PROG_GET_NEXT_ID</text>
+    <text x="738" y="388" text-anchor="middle" fill="#e0bfc7" font-size="12">Returns -ENOENT early via</text>
+    <text x="738" y="407" text-anchor="middle" fill="#e0bfc7" font-size="12">bpf_override_return()</text>
+
+    <rect x="904" y="338" width="226" height="84" rx="10" fill="#173842" stroke="#62d8da"/>
+    <text x="1017" y="366" text-anchor="middle" fill="#a9f5f3" font-size="15" font-weight="bold">Unchanged Reality</text>
+    <text x="1017" y="388" text-anchor="middle" fill="#c6d6e5" font-size="12">Kernel still runs the task,</text>
+    <text x="1017" y="407" text-anchor="middle" fill="#c6d6e5" font-size="12">socket &amp; pinned BPF FD</text>
+
+    <rect x="70" y="440" width="1060" height="50" rx="10" fill="#0d2334" stroke="#2c536d"/>
+    <text x="92" y="471" fill="#c6d6e5" font-size="13"><tspan fill="#8ce3df" font-weight="bold">Key difference from LKM rootkits:</tspan> eBPF programs pass the kernel verifier and run without compiling a version-specific kernel module — lowering crash risk across kernels.</text>
+
+    <text x="48" y="538" fill="#89a2b8" font-size="12">Defensive conceptual overview based on public research (Datadog Security Labs &amp; Sandfly, 2026) · nawazsharif.in</text>
+  </g>
+</svg>
