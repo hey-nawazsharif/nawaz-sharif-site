@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-labelledby="title desc">
+  <title id="title">Stateless AI handoffs versus persistent typed blackboard memory</title>
+  <desc id="desc">Side-by-side comparison showing how stateless chat and summary-based multi-agent handoffs lose facts during context compaction and re-reading, while a persistent typed blackboard keeps grounded observations, analyses, calculations, strategies and gaps across sessions.</desc>
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#09172b"/><stop offset="1" stop-color="#132d3b"/></linearGradient>
+    <marker id="arrCyan" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#62d8da"/></marker>
+    <marker id="arrRed" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#f08080"/></marker>
+  </defs>
+  <rect width="1200" height="560" rx="18" fill="url(#bg1)"/>
+  <g font-family="Arial,sans-serif">
+    <text x="48" y="54" fill="#f4f8fb" font-size="26" font-weight="bold">Stateless Agents vs. Persistent Typed Blackboard</text>
+    <text x="48" y="84" fill="#a7bdcc" font-size="15">Why conversation-style handoffs lose signal while structured shared state compounds · original schematic</text>
+
+    <!-- Left column: Stateless -->
+    <rect x="44" y="114" width="530" height="398" rx="14" fill="#132238" stroke="#5b3b4a" stroke-width="2"/>
+    <rect x="64" y="132" width="236" height="32" rx="16" fill="#3a1e2a" stroke="#f08080" stroke-width="1"/>
+    <text x="182" y="153" text-anchor="middle" fill="#ffb3b3" font-size="13" font-weight="bold">STATELESS HANDOFF CHAIN</text>
+
+    <rect x="74" y="186" width="132" height="72" rx="10" fill="#1d2f49" stroke="#4a5f7a"/>
+    <text x="140" y="218" text-anchor="middle" fill="#f4f8fb" font-size="15" font-weight="bold">Agent A</text>
+    <text x="140" y="239" text-anchor="middle" fill="#b8cadb" font-size="12">Reads raw PDFs</text>
+
+    <path d="M210 222H242" stroke="#f08080" stroke-width="2.5" marker-end="url(#arrRed)"/>
+
+    <rect x="246" y="186" width="132" height="72" rx="10" fill="#1d2f49" stroke="#4a5f7a"/>
+    <text x="312" y="218" text-anchor="middle" fill="#f4f8fb" font-size="15" font-weight="bold">Summary</text>
+    <text x="312" y="239" text-anchor="middle" fill="#ffb3b3" font-size="12">Numbers dropped</text>
+
+    <path d="M382 222H414" stroke="#f08080" stroke-width="2.5" marker-end="url(#arrRed)"/>
+
+    <rect x="418" y="186" width="132" height="72" rx="10" fill="#1d2f49" stroke="#4a5f7a"/>
+    <text x="484" y="218" text-anchor="middle" fill="#f4f8fb" font-size="15" font-weight="bold">Agent B</text>
+    <text x="484" y="239" text-anchor="middle" fill="#b8cadb" font-size="12">Re-reads docs</text>
+
+    <rect x="74" y="286" width="476" height="84" rx="10" fill="#291a24" stroke="#a64b5d"/>
+    <text x="96" y="317" fill="#ffd0d0" font-size="15" font-weight="bold">Context Compaction &amp; Session Reset</text>
+    <text x="96" y="340" fill="#d8b9bf" font-size="13">• Long window fills → summary truncates exact clauses &amp; dates</text>
+    <text x="96" y="359" fill="#d8b9bf" font-size="13">• Next question forgets prior work and pays full reading cost again</text>
+
+    <rect x="74" y="394" width="476" height="92" rx="10" fill="#18273e" stroke="#37516d"/>
+    <text x="96" y="424" fill="#f4f8fb" font-size="14" font-weight="bold">Typical Failure Modes</text>
+    <text x="96" y="448" fill="#a7bdcc" font-size="13">1. Positional bias ("lost in the middle" of large prompts)</text>
+    <text x="96" y="469" fill="#a7bdcc" font-size="13">2. No auditable link back to source document or section</text>
+
+    <!-- Right column: Stateful Blackboard -->
+    <rect x="614" y="114" width="542" height="398" rx="14" fill="#13263d" stroke="#50c4cb" stroke-width="2"/>
+    <rect x="634" y="132" width="266" height="32" rx="16" fill="#123d46" stroke="#62d8da" stroke-width="1"/>
+    <text x="767" y="153" text-anchor="middle" fill="#a9f5f3" font-size="13" font-weight="bold">PERSISTENT TYPED BLACKBOARD</text>
+
+    <rect x="644" y="184" width="145" height="46" rx="8" fill="#1a3b58" stroke="#62d8da"/>
+    <text x="716" y="212" text-anchor="middle" fill="#e6faff" font-size="14" font-weight="bold">Worker 1: Extract</text>
+    <rect x="812" y="184" width="145" height="46" rx="8" fill="#1a3b58" stroke="#62d8da"/>
+    <text x="884" y="212" text-anchor="middle" fill="#e6faff" font-size="14" font-weight="bold">Worker 2: Verify</text>
+    <rect x="980" y="184" width="145" height="46" rx="8" fill="#1a3b58" stroke="#62d8da"/>
+    <text x="1052" y="212" text-anchor="middle" fill="#e6faff" font-size="14" font-weight="bold">Worker 3: Calc</text>
+
+    <path d="M716 232V264" stroke="#62d8da" stroke-width="2.5" marker-end="url(#arrCyan)"/>
+    <path d="M884 232V264" stroke="#62d8da" stroke-width="2.5" marker-end="url(#arrCyan)"/>
+    <path d="M1052 232V264" stroke="#62d8da" stroke-width="2.5" marker-end="url(#arrCyan)"/>
+
+    <rect x="644" y="268" width="481" height="114" rx="12" fill="#0f3142" stroke="#50c4cb" stroke-width="2"/>
+    <text x="884" y="296" text-anchor="middle" fill="#a9f5f3" font-size="16" font-weight="bold">Append-Only Shared State (JSON / DB)</text>
+    <rect x="664" y="311" width="84" height="28" rx="6" fill="#1b4d63"/><text x="706" y="330" text-anchor="middle" fill="#e6faff" font-size="12">observation</text>
+    <rect x="756" y="311" width="76" height="28" rx="6" fill="#1b4d63"/><text x="794" y="330" text-anchor="middle" fill="#e6faff" font-size="12">analysis</text>
+    <rect x="840" y="311" width="88" height="28" rx="6" fill="#1b4d63"/><text x="884" y="330" text-anchor="middle" fill="#e6faff" font-size="12">calculation</text>
+    <rect x="936" y="311" width="76" height="28" rx="6" fill="#1b4d63"/><text x="974" y="330" text-anchor="middle" fill="#e6faff" font-size="12">strategy</text>
+    <rect x="1020" y="311" width="84" height="28" rx="6" fill="#46331b" stroke="#e5b869"/><text x="1062" y="330" text-anchor="middle" fill="#ffe1a8" font-size="12">gap</text>
+    <text x="884" y="366" text-anchor="middle" fill="#c6d6e5" font-size="12">Each entry carries: ID · doc + section · evidence quote · confidence · refs</text>
+
+    <rect x="644" y="402" width="481" height="84" rx="10" fill="#152e46" stroke="#376783"/>
+    <text x="666" y="431" fill="#a9f5f3" font-size="14" font-weight="bold">Why It Compounds Across Sessions</text>
+    <text x="666" y="454" fill="#c6d6e5" font-size="13">• Read once, query repeatedly — follow-ups reuse structured findings</text>
+    <text x="666" y="474" fill="#c6d6e5" font-size="13">• Auditable failures: inspect exact JSON snapshot at any iteration</text>
+
+    <text x="48" y="538" fill="#89a2b8" font-size="12">Source concept: dl1683/irys-stateful-swarms (MIT). Conceptual diagram by Nawaz Sharif · nawazsharif.in</text>
+  </g>
+</svg>

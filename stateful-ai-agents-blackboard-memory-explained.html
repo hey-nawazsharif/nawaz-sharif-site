@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Why Long-Context AI Agents Forget — And How Stateful Blackboard Swarms Fix It | Nawaz Sharif</title>
+<meta name="description" content="Systems-architecture deep dive into long-context limits, RAG vs stateless agents vs stateful blackboard swarms, read-once token maths, Harvey LAB benchmarks, and an independent audit of 6,428 real blackboard entries.">
+<meta name="author" content="Nawaz Sharif">
+<link rel="canonical" href="https://nawazsharif.in/stateful-ai-agents-blackboard-memory-explained">
+<meta property="og:type" content="article"><meta property="og:title" content="Why Long-Context AI Agents Forget — And How Stateful Blackboard Swarms Fix It">
+<meta property="og:description" content="Systems-architecture deep dive into long-context limits, RAG vs stateless agents vs stateful blackboard swarms, read-once token maths, Harvey LAB benchmarks, and an independent audit of 6,428 real blackboard entries."><meta property="og:url" content="https://nawazsharif.in/stateful-ai-agents-blackboard-memory-explained">
+<meta property="article:published_time" content="2026-12-26">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="/style.css">
+<style>
+.swarm-guide{padding-bottom:70px}.swarm-guide .sg-kicker{font-size:12px;font-weight:750;letter-spacing:.13em;text-transform:uppercase;color:var(--acc)}
+.swarm-guide .sg-lead{font-size:1.14rem;line-height:1.87;color:var(--soft)}
+.swarm-guide .sg-summary{border:1px solid var(--line);background:var(--panel);padding:19px 23px;margin:25px 0 30px}
+.swarm-guide .sg-summary strong{color:var(--head)}
+.swarm-guide .swarm-diagram{margin:29px 0 37px}
+.swarm-guide .swarm-diagram>a{display:block;border:1px solid var(--line);border-radius:11px;background:#09172b;overflow:hidden}
+.swarm-guide .swarm-diagram img{display:block;width:100%;height:auto}
+.swarm-guide .swarm-diagram figcaption{color:var(--mute);font-size:13px;line-height:1.65;margin:9px 0 0}
+.swarm-guide .sg-toc{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:23px 0;padding:16px 0}
+.swarm-guide .sg-toc ul{columns:2;column-gap:25px;padding-left:21px;margin:10px 0 0}
+.swarm-guide .sg-toc li{break-inside:avoid;font-size:14px;margin:7px 0}
+.swarm-guide .sg-scroll{overflow-x:auto;margin:18px 0 28px}
+.swarm-guide table{width:100%;min-width:690px;border-collapse:collapse;font-size:14px}
+.swarm-guide td,.swarm-guide th{border:1px solid var(--line);padding:12px 14px;vertical-align:top;text-align:left;line-height:1.55}
+.swarm-guide th{background:var(--panel);color:var(--head)}
+.swarm-guide h2,.swarm-guide h3{scroll-margin-top:83px}
+.swarm-guide .sg-caution{background:var(--panel);border-left:3px solid var(--acc);padding:16px 20px;margin:20px 0}
+.swarm-guide .sg-formula{background:var(--codebg);padding:15px 18px;margin:18px 0;overflow-x:auto;border:1px solid var(--line);font:14px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace}
+.swarm-guide :not(pre)>code{background:var(--codebg);padding:2px 5px;border-radius:3px}
+.swarm-guide pre.sg-code{background:var(--codebg);border:1px solid var(--line);padding:16px 18px;overflow-x:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
+.swarm-guide .sg-sources,.swarm-guide .sg-related{border-top:1px solid var(--line);margin-top:36px;padding-top:18px}
+.swarm-guide .sg-sources li{margin:8px 0;overflow-wrap:anywhere}
+.swarm-guide details{border-bottom:1px solid var(--line);padding:14px 0}
+.swarm-guide summary{cursor:pointer;font-weight:680}
+.swarm-guide .sg-tag{display:inline-block;border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:4px 11px;font-size:12px;margin:0 5px 9px 0}
+@media(max-width:650px){.swarm-guide .sg-toc ul{columns:1}.swarm-guide .sg-summary,.swarm-guide .sg-caution{padding:15px}.swarm-guide .sg-formula,.swarm-guide pre.sg-code{font-size:12px}.swarm-guide table{font-size:13px}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Why Long-Context AI Agents Forget — And How Stateful Blackboard Swarms Fix It","description":"Systems-architecture deep dive into long-context limits, RAG vs stateless agents vs stateful blackboard swarms, read-once token maths, Harvey LAB benchmarks, and an independent audit of 6,428 real blackboard entries.","datePublished":"2026-12-26","dateModified":"2026-12-26","author":{"@type":"Person","name":"Nawaz Sharif","url":"https://nawazsharif.in/about"},"mainEntityOfPage":"https://nawazsharif.in/stateful-ai-agents-blackboard-memory-explained","publisher":{"@type":"Person","name":"Nawaz Sharif"},"inLanguage":"en"}</script>
+<script defer src="/consent.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header><div class="wrap"><a class="brand" href="/">NAWAZ SHARIF<span class="brand-dot">.</span></a><nav aria-label="Main navigation"><a href="/about">About</a><a href="/articles">Technical articles</a><a href="/#services">Areas of focus</a><a href="/contact">Contact</a></nav></div></header>
+<main class="doc swarm-guide" id="main">
+<p class="meta">December 26, 2026 &middot; Agentic AI / Systems Architecture / Benchmarks &middot; By Nawaz Sharif</p>
+<p class="sg-kicker">From stateless prompts to persistent shared state · Illustrated research &amp; audit</p>
+<h1>Why Long-Context AI Agents Forget — And How Stateful Blackboard Swarms Fix It</h1>
+<p class="sg-lead">Give a modern AI model a million-token context window and it still drops a fee clause on page 97, forgets what it extracted three turns ago, or pays full reading cost on every follow-up question. Bigger context windows do not fix missing state architecture. In this systems deep dive, we compare four agent architectures side by side, work through the token and cost maths, examine published Harvey LAB and DELTA results from Irys Stateful Swarms, and share an independent forensic audit of <strong>6,428 real blackboard entries</strong>.</p>
+<div class="sg-summary"><strong>The short answer:</strong> Long-context prompting asks one stateless model to hold raw documents and reasoning in volatile memory. <strong>Classic RAG</strong> retrieves isolated snippets, which struggles with cross-document reconciliation. <strong>Stateful blackboard swarms</strong> split reading and verification across specialized workers that write typed, provenance-tagged findings (<code>observation</code>, <code>analysis</code>, <code>calculation</code>, <code>strategy</code>, <code>gap</code>) into persistent shared state—so you read once and query repeatedly. However, our audit shows that persistent memory only stays trustworthy when paired with monotonic IDs, active contradiction edges, entity reconciliation, and calibrated confidence.</div>
+<span class="sg-tag">4 original diagrams</span><span class="sg-tag">Long-context vs RAG vs Swarms</span><span class="sg-tag">Token &amp; cost maths</span><span class="sg-tag">Audit of 6,428 entries</span><span class="sg-tag">Product recommendations</span>
+<nav class="sg-toc" aria-label="Guide contents"><strong>Contents</strong><ul>
+<li><a href="#problem">Why long-context AI still forgets</a></li><li><a href="#compare">Four architectures compared</a></li>
+<li><a href="#blackboard">What a typed blackboard actually is</a></li><li><a href="#loop">How stateful swarms coordinate</a></li>
+<li><a href="#math">Token reuse and cost maths</a></li><li><a href="#benchmarks">Published Harvey LAB &amp; DELTA results</a></li>
+<li><a href="#caveats">Reading benchmarks honestly</a></li><li><a href="#audit">Independent audit: 6,428 real entries</a></li>
+<li><a href="#id-bug">Bug spotlight: 1,478 ID collisions</a></li><li><a href="#entity-drift">Entity drift vs lookalike traps</a></li>
+<li><a href="#synthesis-loss">Why near-misses fail at synthesis</a></li><li><a href="#product">Five actionable product insights</a></li>
+<li><a href="#when-not">When not to use stateful swarms</a></li><li><a href="#try">Try the zero-cost MCP pattern</a></li>
+<li><a href="#faq">Frequently asked questions</a></li>
+</ul></nav>
+
+<h2 id="problem">1. Why bigger context windows still forget</h2>
+<p>In traditional software engineering, nobody keeps an entire company database inside CPU L1 cache and wipes it after every query. Yet most LLM workflows still behave that way. When you dump dozens of contracts, 10-K filings, or incident logs into a single prompt, three separate bottlenecks appear:</p>
+<ul>
+<li><strong>Quadratic interaction cost (standard dense attention):</strong> Self-attention compares tokens against prior tokens. Doubling the input sequence from <code>n</code> to <code>2n</code> quadruples pairwise interactions (<code>2² = 4×</code>); growing a document room by <code>10×</code> multiplies pairwise comparisons by <code>100×</code>. FlashAttention and sparse mechanisms reduce memory traffic, not the fundamental burden of re-processing raw prose on every turn.</li>
+<li><strong>Positional bias and compaction loss:</strong> Research on long-context recall shows uneven attention across long prompts—facts buried mid-document are treated differently than facts near the start or end. Once a session hits its limit and triggers automatic context compaction, exact dollar amounts, footnotes, and statutory citations are paraphrased away.</li>
+<li><strong>Conversational “telephone game” in multi-agent chat:</strong> When Agent A reads five PDFs and sends a natural-language summary to Agent B, nuances vanish at every handoff. Under equal token budgets, natural-language agent chatter often underperforms a single well-prompted model.</li>
+</ul>
+<div class="sg-caution"><strong>Core systems distinction:</strong> Context window size measures <em>working scratchpad</em>, not <em>persistent structured memory</em>. Expanding RAM does not replace a database index, foreign keys, or audit logs.</div>
+
+<h2 id="compare">2. Four agent architectures compared</h2>
+<p>Before jumping on any new AI pattern, an architect should match the architecture to the workload. The table below compares four common patterns for multi-document analysis and enterprise knowledge work.</p>
+<div class="sg-scroll"><table><thead><tr><th>Dimension</th><th>Long-Context Single Prompt</th><th>Classic Chunk RAG</th><th>Stateless Multi-Agent Chat</th><th>Stateful Blackboard Swarm</th></tr></thead><tbody>
+<tr><td><strong>Where knowledge lives</strong></td><td>Inside one ephemeral prompt window</td><td>Vector chunks (no typed relations)</td><td>Natural-language summaries in chat history</td><td>Persistent append-only typed store (JSON / DB)</td></tr>
+<tr><td><strong>Follow-up question cost</strong></td><td>Re-pays full context read (or cached prompt)</td><td>Cheap per top-k lookup</td><td>Re-reads docs or loses detail on compaction</td><td>Queries compact structured state; pays reading once</td></tr>
+<tr><td><strong>Cross-doc contradiction detection</strong></td><td>Degrades as document count grows</td><td>Weak (top-k retrieves isolated chunks)</td><td>Lossy across summary handoffs</td><td>Strong in design — requires active edge wiring</td></tr>
+<tr><td><strong>Auditability of failures</strong></td><td>Opaque single output</td><td>Inspect retrieved chunks</td><td>Long transcript logs</td><td>Inspect exact snapshot per iteration &amp; entry ID</td></tr>
+<tr><td><strong>Best use case</strong></td><td>1–3 short documents, one-off Q&amp;A</td><td>Fast FAQ / support search over huge corpora</td><td>Simple brainstorm / draft workflows</td><td>Complex multi-doc audits, diligence, recurring analysis</td></tr>
+</tbody></table></div>
+<figure class="swarm-diagram"><a href="/assets/stateful-ai-stateless-vs-blackboard.svg" target="_blank" rel="noopener noreferrer" aria-label="Open full-size diagram: Side-by-side comparison of stateless AI handoffs versus persistent typed blackboard memory showing compaction loss versus structured entries with provenance"><img src="/assets/stateful-ai-stateless-vs-blackboard.svg" alt="Side-by-side comparison of stateless AI handoffs versus persistent typed blackboard memory showing compaction loss versus structured entries with provenance" width="1200" height="560" loading="lazy" decoding="async"></a><figcaption>Original conceptual comparison of stateless summary handoffs versus a persistent typed blackboard. Inspired by the public architecture in <a href="https://github.com/dl1683/irys-stateful-swarms" target="_blank" rel="noopener noreferrer">dl1683/irys-stateful-swarms</a>. <a href="/assets/stateful-ai-stateless-vs-blackboard.svg" target="_blank" rel="noopener noreferrer">Open full-size diagram</a>.</figcaption></figure>
+
+<h2 id="blackboard">3. What a typed blackboard actually stores</h2>
+<p>The blackboard pattern is older than modern LLMs — classic AI systems used a shared workspace where independent specialists posted partial solutions without calling one another directly. In a modern stateful swarm (like the open-source MIT harness in <code>irys-stateful-swarms</code> and its standalone MCP server <code>@iqidis/blackboard-mcp</code>), every finding is stored as a typed JSON record instead of free-form chat prose:</p>
+<ul>
+<li><code>observation</code> — a grounded fact extracted directly from a named source document and section.</li>
+<li><code>analysis</code> — cross-document reasoning or issue identification linked back to underlying evidence.</li>
+<li><code>calculation</code> — quantitative figures, margins, thresholds, totals, or comparisons.</li>
+<li><code>strategy</code> — the analytical plan and decomposition guiding what workers extract next.</li>
+<li><code>gap</code> — explicitly flagged missing data, unreadable tables, or unresolved questions.</li>
+</ul>
+<p>Each record carries metadata: an identifier (<code>e716</code>), source attribution (document, section, quote snippet), a confidence score, a status (<code>active</code>, <code>disputed</code>, or <code>superseded</code>), and graph reference lists (<code>supports</code>, <code>contradicts</code>, <code>supersedes</code>). In theory, this turns messy documents into a queryable, auditable graph that survives across sessions.</p>
+
+<h2 id="loop">4. How a stateful swarm coordinates multiple agents</h2>
+<p>Rather than throwing one expensive frontier model at an entire deal room, a stateful swarm runs iterative waves using specialized workers (often cheaper, faster models such as Gemini Flash-class models) coordinated strictly through the blackboard:</p>
+<figure class="swarm-diagram"><a href="/assets/stateful-ai-swarm-coordination-loop.svg" target="_blank" rel="noopener noreferrer" aria-label="Open full-size diagram: Five-stage iterative stateful swarm coordination loop showing Seed Planner, Parallel Workers, Blackboard State, Convergence Gate, Synthesis, and feedback loop"><img src="/assets/stateful-ai-swarm-coordination-loop.svg" alt="Five-stage iterative stateful swarm coordination loop showing Seed Planner, Parallel Workers, Blackboard State, Convergence Gate, Synthesis, and feedback loop" width="1200" height="560" loading="lazy" decoding="async"></a><figcaption>Original conceptual orchestration diagram showing how a seed plan, parallel extraction workers, typed state, and gap-driven convergence gating collaborate before final synthesis. <a href="/assets/stateful-ai-swarm-coordination-loop.svg" target="_blank" rel="noopener noreferrer">Open full-size diagram</a>.</figcaption></figure>
+<ol>
+<li><strong>Iteration 0 (Seed plan):</strong> A planner scans the document inventory and emits an analytical strategy plus targeted open questions (<em>signals</em>).</li>
+<li><strong>Iterations 1–N (Parallel extraction):</strong> Workers read assigned documents and write grounded observations, calculations, and gaps. Open questions spawn new signals.</li>
+<li><strong>Convergence check:</strong> A gate inspects unread documents, open critical signals, and disputed entries before allowing final drafting.</li>
+<li><strong>Synthesis:</strong> Only after state accumulates does the synthesizer draft the deliverable from the blackboard.</li>
+</ol>
+<p>In Irys's published banking walkthrough (<code>compare-credit-agreement-to-commitment-letter</code>, 40/40 criteria passed), the blackboard grew from <strong>7 entries and 12 signals</strong> at iteration 0 to <strong>2,203 entries</strong> at iteration 5, finishing at <strong>2,400 entries and 210 signals</strong> by iteration 12 — a <code>343×</code> expansion of structured analytical state.</p>
+
+<h2 id="math">5. Token reuse and cost maths (worked example)</h2>
+<p>Forget marketing multipliers for a moment and run the plain arithmetic. Consider a 100-page deal room totaling roughly <code>100,000</code> input tokens, where an analyst team asks <strong>20 follow-up questions</strong> over a week:</p>
+<div class="sg-formula">Stateless re-read:       20 × 100,000 = 2,000,000 input tokens
+Read once + query state: 100,000 + (19 × 5,000) = 195,000 input tokens
+Lower-bound ratio:       2,000,000 ÷ 195,000 ≈ 10.26× fewer input tokens</div>
+<p>That <strong>10.3×</strong> figure is a <em>lower-bound arithmetic illustration</em> — it isolates raw input tokens only, before initial multi-worker extraction overhead, output tokens, retry costs, or provider prompt-caching discounts. If you ask only <em>one</em> question and discard the documents forever, a single stateless call can still be cheaper. The economic flywheel kicks in when the same corpus is queried repeatedly or updated incrementally.</p>
+<p>Now check the published Harvey LAB efficiency arithmetic from the <code>irys-stateful-swarms</code> README (expected all-pass tasks per <code>$100</code> spent):</p>
+<div class="sg-formula">irys (32.5% @ $4.64/task):       ($100 ÷ $4.64) × 0.325 ≈ 7.00 tasks / $100
+Harvey Tenet (19.7% @ ~$8/task): ($100 ÷ $8.00) × 0.197 ≈ 2.46 tasks / $100
+Claude Opus 4.7 (7.1% @ ~$51):   ($100 ÷ $51.00) × 0.071 ≈ 0.14 tasks / $100
+Fable 5 (11.5% @ ~$102):         ($100 ÷ $102.00) × 0.115 ≈ 0.11 tasks / $100</div>
+<figure class="swarm-diagram"><a href="/assets/stateful-ai-token-cost-math.svg" target="_blank" rel="noopener noreferrer" aria-label="Open full-size diagram: Two-panel chart showing lower-bound token reuse arithmetic for 20 questions over a 100,000-token deal room and published Harvey LAB expected all-pass tasks per 100 dollars"><img src="/assets/stateful-ai-token-cost-math.svg" alt="Two-panel chart showing lower-bound token reuse arithmetic for 20 questions over a 100,000-token deal room and published Harvey LAB expected all-pass tasks per 100 dollars" width="1200" height="560" loading="lazy" decoding="async"></a><figcaption>Left: illustrative input-token math (100k corpus, 20 questions, 5k state queries). Right: published table values from <code>dl1683/irys-stateful-swarms</code> README — not a controlled apples-to-apples guarantee. <a href="/assets/stateful-ai-token-cost-math.svg" target="_blank" rel="noopener noreferrer">Open full-size diagram</a>.</figcaption></figure>
+
+<h2 id="benchmarks">6. Published Harvey LAB and DELTA results</h2>
+<p>What makes <code>irys-stateful-swarms</code> interesting from a systems perspective is its central claim: <strong>coordination architecture outperformed post-training on the same domain</strong> with zero fine-tuning compute.</p>
+<div class="sg-scroll"><table><thead><tr><th>Benchmark / System</th><th>Published Score</th><th>Cost / Task</th><th>Training Compute</th></tr></thead><tbody>
+<tr><td><strong>Harvey LAB — irys (Gemini 3.7 Flash, no thinking)</strong></td><td>32.5% strict all-pass (654 / 2,010) · 91.44% criteria macro</td><td>$4.64</td><td>Zero</td></tr>
+<tr><td><strong>Harvey LAB — Muse Spark 1.1</strong></td><td>20.0% all-pass</td><td>~$0.50</td><td>—</td></tr>
+<tr><td><strong>Harvey LAB — Harvey Tenet (Kimi K3 + RL)</strong></td><td>19.7% all-pass</td><td>~$8</td><td>150 NVIDIA B300s, 2 months</td></tr>
+<tr><td><strong>Harvey LAB — Fable 5</strong></td><td>11.5% all-pass</td><td>~$102 (est.)</td><td>—</td></tr>
+<tr><td><strong>Harvey LAB — Claude Opus 4.7</strong></td><td>7.1% all-pass</td><td>~$51</td><td>—</td></tr>
+<tr><td><strong>DELTA Dutch Legal Research — irys</strong></td><td>78.8% criteria (215 / 273) · 86.3% citations</td><td>$0.876</td><td>Zero</td></tr>
+<tr><td><strong>DELTA — Claude Opus 5 / Fable 5.1</strong></td><td>77.6% / 75.7% criteria</td><td>$1.068 / $1.758</td><td>—</td></tr>
+</tbody></table></div>
+<p>The README also demonstrates domain transfer qualitatively: pointing the same harness at seven Datadog 10-K SEC filings (FY2019–FY2025) produced a 12,657-word strategic memo without code changes.</p>
+
+<h2 id="caveats">7. Reading AI benchmarks honestly</h2>
+<p>As engineers, headline leaderboard numbers should never be quoted without their methodology footnotes. The <code>irys-stateful-swarms</code> repository itself transparently discloses several caveats worth repeating:</p>
+<ul>
+<li><strong>Public set vs. private holdout:</strong> Irys's Harvey LAB run covers the full 2,010-task public v1.0 set (including 250 firm-knowledge tasks over 9,288 shared documents), whereas competitor all-pass figures come from Harvey's private holdout set (~1,200 tasks). These numbers are informative, <strong>not a guaranteed apples-to-apples equivalence</strong>.</li>
+<li><strong>Judge model variance:</strong> Irys scored its Harvey LAB run with Gemini 3.5 Flash Lite (publishing raw archives for independent rescoring), while DELTA uses the official GPT-5.6 Sol judge pipeline. Binding lawyer review in official DELTA runs cannot be replicated locally.</li>
+<li><strong>Token-cost estimates:</strong> Costs for Fable 5 and Opus 5 are estimated from published per-token pricing ratios relative to Opus 4.7's original May 2026 cost baseline (1,251-task v0 release).</li>
+<li><strong>Architecture, not isolated model claim:</strong> Because every task starts from an empty blackboard (disabling persistent ingestion indexes and cross-session reuse), the result measures the coordination harness as a complete system.</li>
+</ul>
+
+<h2 id="audit">8. Independent audit: inspecting 6,428 real blackboard entries</h2>
+<p>To go beyond summarizing documentation, I cloned the MIT-licensed <code>dl1683/irys-stateful-swarms</code> repository and ran a deterministic Python forensic audit across all <strong>6 published example blackboards</strong> (the final snapshots: <code>blackboard_iter_12_final.json</code> for five Harvey LAB tasks and <code>blackboard_iter_6_post_6.json</code> for Datadog). Every number below was measured directly from those JSON files with zero LLM calls.</p>
+<div class="sg-scroll"><table><thead><tr><th>Published Snapshot</th><th>Official Score</th><th>Entries</th><th>Unique IDs</th><th>Collided IDs</th><th><code>supports</code> (entries)</th><th><code>contradicts</code></th><th><code>conf ≥ 0.90</code></th></tr></thead><tbody>
+<tr><td><code>compare-credit-agreement-to-commitment-letter</code></td><td>40/40 (pass)</td><td>2,400</td><td>1,197</td><td><strong>1,203 (50.1%)</strong></td><td>57</td><td><strong>0</strong></td><td>99.5%</td></tr>
+<tr><td><code>compare-merger-remedies</code></td><td>56/61 (near-miss)</td><td>582</td><td>582</td><td>0</td><td>32</td><td><strong>0</strong></td><td>96.0%</td></tr>
+<tr><td><code>datadog-strategic-analysis</code></td><td>N/A (7 10-Ks)</td><td>1,998</td><td>1,998</td><td>0 (195 dupes)</td><td><strong>0</strong></td><td><strong>0</strong></td><td>100.0%</td></tr>
+<tr><td><code>draft-safe-agreement</code></td><td>69/69 (pass)</td><td>390</td><td>305</td><td><strong>85 (21.8%)</strong></td><td>47</td><td><strong>0</strong></td><td>95.6%</td></tr>
+<tr><td><code>extract-lien-and-debt-information</code></td><td>54/59 (near-miss)</td><td>538</td><td>471</td><td><strong>67 (12.5%)</strong></td><td>57</td><td><strong>0</strong></td><td>97.0%</td></tr>
+<tr><td><code>extract-transaction-entity-details</code></td><td>80/85 (near-miss)</td><td>520</td><td>397</td><td><strong>123 (23.7%)</strong></td><td>36</td><td><strong>0</strong></td><td>95.8%</td></tr>
+<tr><td><strong>Pooled total</strong></td><td><strong>3 / 5 all-pass</strong></td><td><strong>6,428</strong></td><td><strong>4,950</strong></td><td><strong>1,478 (23.0%)</strong></td><td><strong>229 (3.6%)</strong></td><td><strong>0 (0.0%)</strong></td><td><strong>6,237 (97.0%)</strong></td></tr>
+</tbody></table></div>
+<figure class="swarm-diagram"><a href="/assets/stateful-ai-reliability-audit-gaps.svg" target="_blank" rel="noopener noreferrer" aria-label="Open full-size diagram: Four-card summary of independent forensic audit findings across 6,428 real blackboard entries showing zero contradiction edges, 1,478 ID collisions, 97 percent flat confidence, and entity drift traps"><img src="/assets/stateful-ai-reliability-audit-gaps.svg" alt="Four-card summary of independent forensic audit findings across 6,428 real blackboard entries showing zero contradiction edges, 1,478 ID collisions, 97 percent flat confidence, and entity drift traps" width="1200" height="560" loading="lazy" decoding="async"></a><figcaption>Measured directly on the 6 MIT-licensed example blackboards in <code>dl1683/irys-stateful-swarms</code> (checked December 26, 2026). <a href="/assets/stateful-ai-reliability-audit-gaps.svg" target="_blank" rel="noopener noreferrer">Open full-size diagram</a>.</figcaption></figure>
+<p>This independent finding aligns strongly with Irys's own <code>FAILURE_ANALYSIS.md</code> (which noted empty cross-reference graphs and 98.1% confidence ≥ 0.9 across larger internal runs) — and reveals an undocumented storage bug right inside the ID allocator.</p>
+
+<h2 id="id-bug">9. Bug spotlight: why 1,478 entry IDs silently collided</h2>
+<p>In four out of six published snapshots, multiple unrelated entries share the exact same ID (for example, <code>e239</code> appears four times in <code>extract-transaction-entity-details</code>). Inspecting <code>src/swarm/blackboard.py</code> (lines 89–97) exposes the exact mechanism:</p>
+<pre class="sg-code">def _ensure_unique_id(self, entry: Entry) -> None:
+    if not hasattr(self, '_entry_index'):
+        self._entry_index = {}
+    if entry.id and entry.id in self._entry_index:
+        from .models import gen_entry_id
+        for _ in range(100):
+            entry.id = gen_entry_id()
+            if entry.id not in self._entry_index:
+                break  # silently exits after 100 failed retries!</pre>
+<p>If <code>_entry_counter</code> in <code>src/swarm/models.py</code> resets below existing snapshot IDs (for example after resuming state across runs), 100 retries only test <code>e1..e100</code>. When all 100 are already occupied, the loop exits silently, writes the colliding ID onto <code>self.entries</code>, and <strong>overwrites <code>self._entry_index[entry.id]</code></strong>. In a graph-backed memory system, unique immutable keys are non-negotiable: any edge pointing to <code>e239</code> becomes ambiguous.</p>
+<p><strong>Minimal fix:</strong> Before retrying, advance the counter past <code>max(numeric_id in _entry_index)</code> (or switch to collision-free UUID/ULID keys). That guarantees <code>O(1)</code> amortized unique allocation even across snapshot reloads.</p>
+
+<h2 id="entity-drift">10. Entity-name drift versus lookalike traps</h2>
+<p>Two of the three near-miss tasks highlighted in Irys's README share the exact same root cause — and in both cases, <strong>both conflicting name variants were already sitting inside the blackboard</strong>:</p>
+<ul>
+<li><strong>Sanctions screening (<code>extract-transaction-entity-details</code>, 80/85, criterion <code>C-067</code>):</strong> 44 entries reference <code>Zenith Petrochemical Industries LLC</code> while 5 entries (from the LC application and commercial invoice) use <code>Zenith Petrochem Industries LLC</code>. Both share the exact same license (<code>JAFZA-2019-08771</code>) and address (<code>Plot C-47</code>), yet zero contradiction edges linked them. Meanwhile, a sanctions watchlist hit for <code>Zenith Petroleum Industries FZE</code> is a <em>distinct lookalike</em> — a naive fuzzy-matcher must warn on it without merging it.</li>
+<li><strong>UCC lien extraction (<code>extract-lien-and-debt-information</code>, 54/59, criterion <code>C-012</code>):</strong> 96 entries say <code>Pinnacle Industrial Solutions, Inc.</code> while 8 entries omit <code>Inc.</code> — sharing the exact same EIN (<code>34-2187650</code>) and Ohio Org ID (<code>2187650</code>). Simultaneously, <code>Pinnacle Industrial Services, Inc.</code> is a <em>false-positive debtor</em> from a separate filing.</li>
+</ul>
+<p>Even more striking: Irys's own ingestion metadata (<code>documents[].structural_profile.key_entities</code>) <strong>already extracted both Zenith spellings</strong> at the document level — the pipeline simply never compared them across documents.</p>
+
+<h2 id="synthesis-loss">11. Why near-miss tasks lose facts before synthesis</h2>
+<p>Checking the actual <code>scores.json</code> failures in the three near-miss tasks reveals why binary all-pass benchmarks feel brutal:</p>
+<ul>
+<li><strong><code>compare-merger-remedies</code> (56/61):</strong> Exact text for failed criterion <code>C-005</code> (<em>“manufacturing technology transfer within 2 years”</em>, entry <code>e3505</code>) and failed criterion <code>C-033</code> (<em>“12-month divestiture periods (6+6 and 8+4)”</em>, entry <code>e3519</code>) was <strong>already extracted verbatim inside the blackboard</strong> — it was lost between the 582-entry state and final synthesis compression.</li>
+<li><strong>Extraction vs. synthesis split:</strong> Across all 15 failed criteria in those three tasks, most failures are not “model confusion” — they are missing cross-references, dropped rare details, or unflagged inconsistencies inside data the swarm already read. Note that genuine extraction gaps also exist: for example, <code>OCC-chartered</code> in <code>extract-transaction-entity-details</code> (<code>C-001</code>) returned zero hits inside the raw blackboard.</li>
+</ul>
+<div class="sg-caution"><strong>Security &amp; reliability analogy:</strong> In Linux auditing and zero-trust security, collecting logs is only half the job. If duplicate log IDs overwrite each other, alerts never correlate entities, and every event carries severity <code>0.95</code>, real anomalies vanish inside noise. Agent blackboards obey the exact same operational law.</div>
+
+<h2 id="product">12. Five actionable product insights for stateful AI systems</h2>
+<p>For product teams evaluating Irys or building their own stateful agent frameworks, five concrete, low-cost engineering upgrades deliver outsized reliability gains without changing the base LLM:</p>
+<ol>
+<li><strong>Enforce monotonic or content-addressed entry IDs:</strong> Never cap collision retries silently. Refuse to commit duplicate IDs, and preserve <code>legacy_id</code> lineage whenever migrating snapshots.</li>
+<li><strong>Anchor entity reconciliation on hard identifiers:</strong> Compare <code>structural_profile.key_entities</code> across documents using legal-suffix stripping and hard IDs (EIN, license no., Org ID, SWIFT, RCS). Keep contrastive lookalikes (<em>Solutions</em> vs <em>Services</em>, <em>Petrochemical</em> vs <em>Petroleum</em>) visibly separated as <em>do-not-merge warnings</em>.</li>
+<li><strong>Wire deterministic contradiction edges — with temporal guards:</strong> Link conflicting fees, percentages, and durations across documents automatically (e.g., <code>$150,000</code> vs <code>$50,000</code> agency fee; <code>9-month</code> vs <code>12-month</code> divestiture period), while treating different annual filing years (e.g., 2022 vs 2025 10-Ks) as <em>temporal evolution</em> rather than false contradictions.</li>
+<li><strong>Replace flat self-reported confidence with evidence calibration:</strong> Self-reported <code>0.90–1.00</code> makes disputed thresholds dead code. Calibrate confidence structurally: boost multi-document corroborated claims, downgrade single-source claims without quotes, and cap contradicted entries below <code>0.45</code> until resolved.</li>
+<li><strong>Pin rare high-specificity entries before synthesis:</strong> Build a compact pre-synthesis checklist ranking statutory citations, parenthetical schedules (<code>8+4</code>), hard deadlines (<code>within 2 years</code>), entity drift pairs, and unlinked numeric deltas so rare critical facts cannot drown under 2,000 routine observations.</li>
+</ol>
+
+<h2 id="when-not">13. When not to use stateful blackboard swarms</h2>
+<p>Good engineering means knowing when a simpler tool wins. Avoid stateful swarm overhead when:</p>
+<ul>
+<li>You have a single short document and one quick question (one prompt is faster and cheaper).</li>
+<li>Your workload is latency-sensitive live chat under 2 seconds (multi-iteration swarms take seconds to minutes).</li>
+<li>You need deterministic SQL aggregation or exact financial ledger math (use PostgreSQL, BigQuery, or Python code instead of asking an LLM to add rows).</li>
+<li>You only need semantic search across a mostly static knowledge base with no cross-document reconciliation (classic hybrid RAG + reranking is simpler to operate).</li>
+</ul>
+
+<h2 id="try">14. Zero-cost way to test the blackboard pattern yourself</h2>
+<p>You do not need a GPU cluster or paid benchmark budget to experiment with persistent typed memory. The open-source repo packages a standalone zero-API-call MCP server (<code>@iqidis/blackboard-mcp</code>) with 14 tools stored as plain local JSON:</p>
+<pre class="sg-code"># Claude Code
+claude mcp add blackboard -- npx @iqidis/blackboard-mcp
+
+# Codex CLI (~/.codex/config.toml)
+[mcp_servers.blackboard]
+command = "npx"
+args = ["-y", "@iqidis/blackboard-mcp"]</pre>
+<p><em>Note on scope:</em> This article evaluates the publicly released <code>irys-stateful-swarms</code> codebase and its six MIT-licensed benchmark snapshots. It does <strong>not</strong> make unverified claims about proprietary closed features inside the hosted Irys Web platform or Irys Long-Context API.</p>
+
+<h2 id="faq">Frequently asked questions</h2>
+<details><summary>Does a stateful blackboard replace vector databases or RAG?</summary><p>No — they solve different layers. Vector search finds candidate passages; a blackboard tracks structured, typed claims, calculations, open questions, and provenance across multi-step reasoning.</p></details>
+<details><summary>Can cheap models really beat expensive frontier models with better coordination?</summary><p>Published Harvey LAB and DELTA results from Irys suggest coordination architecture can outweigh raw model size on long multi-document workflows, though public-set versus holdout differences prevent claiming a universal guarantee across every domain.</p></details>
+<details><summary>Why did zero contradiction edges appear in all 6 published snapshots?</summary><p>LLM extraction workers rarely emit explicit backward ID links when reading documents in parallel. Without a deterministic post-pass comparing entities, hard IDs, and numeric slots across entries, <code>contradicts</code> stays empty even when conflicting facts coexist.</p></details>
+<details><summary>What is the biggest operational risk of persistent AI memory?</summary><p>Hallucinations, stale facts, and duplicate IDs also persist across sessions. Combine persistent blackboards with unique immutable keys, source-quote grounding, deterministic math verification, and explicit convergence checks.</p></details>
+<details><summary>Are the 1,478 ID collisions definitely present in Irys's production API?</summary><p>No claim is made about closed production infrastructure. The collisions were measured directly inside four of the six publicly committed MIT example snapshots in <code>dl1683/irys-stateful-swarms/examples/</code> and traced to the retry cap in <code>src/swarm/blackboard.py:89-97</code>.</p></details>
+
+<section class="sg-sources" aria-label="Primary documentation and references">
+<h2>Technical references and further reading</h2>
+<p>Independent educational research and empirical audit conducted on 26 December 2026. All diagrams are original conceptual illustrations, not vendor screenshots or guaranteed benchmark projections.</p>
+<ol>
+<li><a href="https://github.com/dl1683/irys-stateful-swarms" target="_blank" rel="noopener noreferrer">dl1683/irys-stateful-swarms — MIT-licensed harness, Harvey LAB &amp; DELTA tables, and 6 example blackboards</a></li>
+<li><a href="https://github.com/dl1683/irys-stateful-swarms/blob/master/FAILURE_ANALYSIS.md" target="_blank" rel="noopener noreferrer">irys-stateful-swarms — FAILURE_ANALYSIS.md (synthesis loss, signal rates, confidence inflation)</a></li>
+<li><a href="https://github.com/dl1683/irys-stateful-swarms/blob/master/src/swarm/blackboard.py" target="_blank" rel="noopener noreferrer">irys-stateful-swarms — src/swarm/blackboard.py (lines 89–97 ID retry logic)</a></li>
+<li><a href="https://www.irys.ai/research" target="_blank" rel="noopener noreferrer">Irys AI — Public research overview</a></li>
+<li><a href="https://machine-learning-made-simple.medium.com/stateful-swarms-will-revolutionize-agentic-ai-3315f7ec2a5c" target="_blank" rel="noopener noreferrer">Stateful Swarms technical overview (attention limits, handoff loss &amp; Datadog 10-K comparison)</a></li>
+<li><a href="https://hack2skill.com/event/irys_hackathon" target="_blank" rel="noopener noreferrer">Hack2skill — IRYS Presents Prove &amp; Build (Irys AI Olympiad)</a></li>
+<li><a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener noreferrer">Liu et al. — Lost in the Middle: How Language Models Use Long Contexts</a></li>
+<li><a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener noreferrer">Vaswani et al. — Attention Is All You Need (self-attention complexity)</a></li>
+</ol>
+</section>
+<section class="sg-related" aria-label="Read more"><h2>Continue the AI &amp; systems series</h2><p><a href="/ai-data-center-ram-hbm-nvme-ssd-explained">Inside an AI data centre</a> · <a href="/how-ai-works-chips-gpu-tpu-training">Chips and AI explained</a> · <a href="/ai-vs-machine-learning-vs-deep-learning-guide">AI vs ML vs Deep Learning</a> · <a href="/machine-learning-cybersecurity-anomaly-detection-python">Anomaly detection with Python</a> · <a href="/articles">All technical articles</a></p></section>
+<aside class="article-rights" aria-label="Article credits and reuse"><p class="rights-heading">Attribution &amp; reuse</p><p class="rights-credit">Written by <strong>Nawaz Sharif</strong> &middot; Published <time datetime="2026-12-26">26 December 2026</time></p><p>Original article and four technical SVG diagrams &copy; 2026 Nawaz Sharif. You may share the page URL and quote short passages with attribution where permitted. For full republication, translations or commercial reuse, <a href="/contact">request permission</a>. Third-party trademarks and referenced materials remain the property of their owners.</p><p class="rights-source">Original source: <a href="https://nawazsharif.in/stateful-ai-agents-blackboard-memory-explained">https://nawazsharif.in/stateful-ai-agents-blackboard-memory-explained</a></p></aside>
+</main>
+<footer><div class="wrap"><div class="footer-inner"><a class="brand" href="/">NAWAZ SHARIF<span class="brand-dot">.</span></a><nav class="footer-links" aria-label="Footer navigation"><a href="/about">About</a><a href="/articles">Articles</a><a href="/faq">FAQ</a><a href="/contact">Contact</a><a href="/privacy-policy">Privacy</a><a href="/terms">Terms</a></nav></div><div class="footer-bottom"><span>© 2026 Nawaz Sharif. All rights reserved.</span><span>Independent notes on technology and IT systems.</span></div></div></footer>
+</body></html>

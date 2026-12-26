@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" role="img" aria-labelledby="title desc">
+  <title id="title">Token reuse arithmetic and published Harvey LAB all-pass tasks per 100 dollars</title>
+  <desc id="desc">Two quantitative panels: on the left, illustrative input-token math for 20 follow-up questions over a 100,000-token deal room showing 2,000,000 tokens stateless versus 195,000 tokens with a read-once blackboard; on the right, published Harvey LAB expected all-pass tasks per 100 dollars with public-versus-holdout caveats.</desc>
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#09172b"/><stop offset="1" stop-color="#132d3b"/></linearGradient>
+    <linearGradient id="barTeal" x1="0" x2="1"><stop stop-color="#1d8571"/><stop offset="1" stop-color="#62d8da"/></linearGradient>
+  </defs>
+  <rect width="1200" height="560" rx="18" fill="url(#bg3)"/>
+  <g font-family="Arial,sans-serif">
+    <text x="48" y="54" fill="#f4f8fb" font-size="26" font-weight="bold">The Economics: Read-Once Token Maths &amp; Benchmark Cost</text>
+    <text x="48" y="84" fill="#a7bdcc" font-size="15">Lower-bound arithmetic illustration (left) and published Harvey LAB table values (right)</text>
+
+    <!-- Left Panel: Token Maths -->
+    <rect x="44" y="116" width="540" height="390" rx="14" fill="#13243b" stroke="#376783" stroke-width="2"/>
+    <text x="72" y="152" fill="#f4f8fb" font-size="18" font-weight="bold">100-Page Deal Room · 20 Questions</text>
+    <text x="72" y="176" fill="#a7bdcc" font-size="13">Assumes 100,000 input tokens per full read, 5,000 per state query</text>
+
+    <text x="72" y="226" fill="#ffb3b3" font-size="14" font-weight="bold">Stateless Re-Read (20 × 100,000)</text>
+    <rect x="72" y="240" width="460" height="34" rx="7" fill="#a84355"/>
+    <text x="84" y="263" fill="#fff" font-size="14" font-weight="bold">2,000,000 input tokens</text>
+
+    <text x="72" y="314" fill="#a9f5f3" font-size="14" font-weight="bold">Read Once + Query State (100k + 19 × 5k)</text>
+    <rect x="72" y="328" width="460" height="34" rx="7" fill="#1d324c"/>
+    <rect x="72" y="328" width="45" height="34" rx="7" fill="url(#barTeal)"/>
+    <text x="128" y="350" fill="#e6faff" font-size="14" font-weight="bold">195,000 input tokens (10.3× fewer)</text>
+
+    <rect x="72" y="392" width="484" height="90" rx="10" fill="#0d2334" stroke="#2c536d"/>
+    <text x="90" y="420" fill="#8ce3df" font-size="13" font-weight="bold">Honest Scope Caveat</text>
+    <text x="90" y="442" fill="#c6d6e5" font-size="12">Lower-bound input-token illustration only. Real spend also includes</text>
+    <text x="90" y="460" fill="#c6d6e5" font-size="12">initial extraction overhead, output tokens, retries and prompt caching.</text>
+
+    <!-- Right Panel: Published LAB Tasks per $100 -->
+    <rect x="616" y="116" width="540" height="390" rx="14" fill="#13243b" stroke="#376783" stroke-width="2"/>
+    <text x="644" y="152" fill="#f4f8fb" font-size="18" font-weight="bold">Expected All-Pass Tasks per $100</text>
+    <text x="644" y="176" fill="#a7bdcc" font-size="13">Formula: ($100 ÷ cost/task) × all-pass rate · published LAB table</text>
+
+    <!-- Bar 1: Irys -->
+    <text x="644" y="222" fill="#f4f8fb" font-size="14" font-weight="bold">irys (Gemini 3.7 Flash, zero training)</text>
+    <rect x="644" y="232" width="380" height="28" rx="6" fill="url(#barTeal)"/>
+    <text x="1034" y="252" fill="#a9f5f3" font-size="15" font-weight="bold">7.0</text>
+    <text x="644" y="276" fill="#89a2b8" font-size="12">32.5% all-pass · $4.64/task (2,010 public tasks)</text>
+
+    <!-- Bar 2: Harvey Tenet -->
+    <text x="644" y="310" fill="#f4f8fb" font-size="14" font-weight="bold">Harvey Tenet (Kimi K3 + RL, 150 B300s)</text>
+    <rect x="644" y="320" width="136" height="28" rx="6" fill="#3a7ab8"/>
+    <text x="790" y="340" fill="#cde5ff" font-size="15" font-weight="bold">2.5</text>
+    <text x="644" y="364" fill="#89a2b8" font-size="12">19.7% all-pass · ~$8/task (private holdout)</text>
+
+    <!-- Bar 3: Opus 4.7 -->
+    <text x="644" y="396" fill="#f4f8fb" font-size="14" font-weight="bold">Claude Opus 4.7</text>
+    <rect x="644" y="406" width="12" height="26" rx="4" fill="#a86855"/>
+    <text x="666" y="425" fill="#ffd2c2" font-size="14" font-weight="bold">0.14</text>
+    <text x="720" y="425" fill="#89a2b8" font-size="12">7.1% · ~$51/task</text>
+
+    <!-- Bar 4: Fable 5 -->
+    <text x="644" y="454" fill="#f4f8fb" font-size="14" font-weight="bold">Fable 5</text>
+    <rect x="644" y="464" width="9" height="26" rx="4" fill="#a84355"/>
+    <text x="663" y="483" fill="#ffb3b3" font-size="14" font-weight="bold">0.11</text>
+    <text x="716" y="483" fill="#89a2b8" font-size="12">11.5% · ~$102/task (estimated)</text>
+
+    <text x="48" y="538" fill="#89a2b8" font-size="12">Caveat: public set (irys) vs private holdout (~1,200 tasks) &amp; judge differences mean numbers are not apples-to-apples guarantees.</text>
+  </g>
+</svg>
