@@ -10,6 +10,27 @@
  var archivedCards=Array.prototype.slice.call(staticGrid.querySelectorAll('.card'));
  function matches(text){return text.toLocaleLowerCase().includes(input.value.trim().toLocaleLowerCase());}
  function element(tag,className,content){var e=document.createElement(tag);if(className)e.className=className;if(content!==undefined)e.textContent=content;return e;}
+ function normalizeUrl(u){return u.startsWith('/')?u.replace(/\.html$/i,''):u;}
+ function readStaticExtras(seen){
+  var extras=[];
+  archivedCards.forEach(function(card){
+   var a=card.querySelector('a[href]');
+   if(!a)return;
+   var href=a.getAttribute('href')||'';
+   if(!/^\/[a-zA-Z0-9/_-]+(?:\.html)?$/.test(href))return;
+   var key=normalizeUrl(href);
+   if(seen[key])return;
+   seen[key]=true;
+   var cat=card.querySelector('.category'),h=card.querySelector('h3'),p=card.querySelector('p');
+   extras.push({
+    url:href,
+    category:cat?cat.textContent.trim():'Technology',
+    title:h?h.textContent.trim():'Technical article',
+    summary:p?p.textContent.trim():'Read the full guide.'
+   });
+  });
+  return extras;
+ }
  function draw(){
   if(list){
    var shown=0,fragment=document.createDocumentFragment();
@@ -39,8 +60,11 @@
   mode:'cors',credentials:'omit',signal:controller.signal,headers:{'Accept':'application/json'}
  }).then(function(r){if(!r.ok)throw Error('API unavailable');return r.json();}).then(function(body){
   if(!body||!Array.isArray(body.articles)||!body.articles.length)throw Error('No articles');
-  list=body.articles.filter(function(a){return a&&typeof a.title==='string'&&typeof a.url==='string'&&(/^\/[a-zA-Z0-9/_-]+\.html$/.test(a.url)||/^https:\/\/blog\.nawazsharif\.in\/[a-z0-9-]{3,100}$/.test(a.url));});
-  if(!list.length)throw Error('No valid articles');
+  var apiList=body.articles.filter(function(a){return a&&typeof a.title==='string'&&typeof a.url==='string'&&(/^\/[a-zA-Z0-9/_-]+\.html$/.test(a.url)||/^https:\/\/blog\.nawazsharif\.in\/[a-z0-9-]{3,100}$/.test(a.url));});
+  if(!apiList.length)throw Error('No valid articles');
+  var seen=Object.create(null);
+  apiList.forEach(function(a){seen[normalizeUrl(a.url)]=true;});
+  list=readStaticExtras(seen).concat(apiList);
   staticGrid.hidden=true;liveGrid.hidden=false;draw();
  }).catch(function(){list=null;liveGrid.hidden=true;staticGrid.hidden=false;draw();})
  .finally(function(){clearTimeout(timer);});
